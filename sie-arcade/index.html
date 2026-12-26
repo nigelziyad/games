@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SIE Arcade</title>
+<meta name="claude:search" content="A retro handheld arcade that teaches the FINRA SIE securities exam from zero. A pixel-art professor gives short illustrated lessons with animated chalkboard diagrams across all four exam sections. Finished products join a monster team for client battles, and there are spaced-repetition drills, a math gym with freshly generated problems, and a timed 80-question mock exam. It looks like an indigo handheld game console with a dialogue box.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app/icon-180.png"><link rel="icon" href="app/icon-192.png">
+<meta name="theme-color" content="#3f3592"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SIE Arcade"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@font-face{font-family:"Press Start 2P";src:url(app/ps2p.woff2) format("woff2")}@font-face{font-family:VT323;src:url(app/vt323.woff2) format("woff2")}</style>
+<style>
+/* VOICE: arcade fun on top, exam-grade accuracy underneath
+   IDEA: a handheld that boots into an arcade hall; each cabinet teaches one SIE mechanic
+   PICTURE: the console itself; pixel hall of cabinets, battles on its screen
+   COLOUR and TYPE: indigo shell, slate text box, section colours on cabinets; Press Start 2P + VT323
+   LAYOUT: one centered console, phone first */
+:root{color-scheme:light dark;--bg:light-dark(#ecebf5,#12111c);--ink:light-dark(#1d1b2e,#e8e6f4);--mut:light-dark(#5b587a,#a29fc0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:600px;margin:0 auto;padding:18px max(3vw,10px) 28px}
+.top h1{font:16px/1.4 "Press Start 2P",monospace;margin:0 0 6px}
+.top p{margin:0 0 14px;color:var(--mut);font-size:15px}
+.gba{background:linear-gradient(160deg,#6a5fc4,#3f3592 70%);border-radius:22px 22px 44px 44px;padding:14px 14px 18px;box-shadow:0 2px 0 #2c2470,0 18px 40px #2c247055,inset 0 2px 0 #8f86e0}
+.bezel{background:#23203a;border-radius:12px 12px 30px 12px;padding:12px 12px 14px;box-shadow:inset 0 2px 6px #0008}
+.led{font:7px "Press Start 2P";color:#8d88b8;display:flex;align-items:center;gap:6px;margin:0 0 8px 2px}
+.led i{width:7px;height:7px;border-radius:50%;background:#58d080;box-shadow:0 0 6px #58d080}
+#cv{display:block;width:100%;aspect-ratio:3/2;background:#000;border-radius:3px}
+.panel{position:relative;margin-top:10px;min-height:132px;max-height:56vh;overflow:auto;background:#f8f8f0;color:#1e2a36;border:4px solid #3a4b5c;border-radius:8px;box-shadow:inset 0 0 0 3px #d4dde6;padding:10px 14px 12px;font:23px/1.02 VT323,monospace;cursor:pointer;user-select:none}
+.panel p{margin:0;white-space:pre-wrap}
+.panel.coach{background:#fff5d6;border-color:#9a6a1a;box-shadow:inset 0 0 0 3px #f0d98c}
+.panel.coach p::before{content:"COACH ";font:10px "Press Start 2P";color:#9a6a1a;vertical-align:2px}
+.panel.prof{background:#eef3ea;border-color:#2f5a48;box-shadow:inset 0 0 0 3px #c2d8ca}
+.panel.prof p::before{content:"PROF. TICKER";display:block;font:9px/1.9 "Press Start 2P";color:#2f5a48}
+.panel.good{background:#e6f7ea;border-color:#2e7d4a;box-shadow:inset 0 0 0 3px #b4e2c2}
+.panel.bad{background:#fde8e4;border-color:#b8402c;box-shadow:inset 0 0 0 3px #f3c2b8}
+.more{position:absolute;right:12px;bottom:6px;color:#d8482c;font-size:20px;visibility:hidden;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.mhead{color:#3a4b5c;border-bottom:2px dashed #b9c4cf;padding-bottom:6px;margin-bottom:6px}
+.menu{display:grid;gap:2px}.menu.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.menu button,.back{font:inherit;color:inherit;text-align:left;background:none;border:0;border-radius:5px;padding:6px 8px 6px 26px;min-height:44px;position:relative;cursor:pointer}
+.menu button.on{background:#e3eaf2}.menu button.on::before{content:"▶";position:absolute;left:7px;color:#d8482c}
+.menu button:focus-visible,.back:focus-visible,.pad button:focus-visible{outline:3px solid #f8c840;outline-offset:1px}
+.menu button[disabled]{opacity:.35;cursor:default}
+.menu small{color:#6a7888}.tag{font:8px "Press Start 2P";color:#fff;border-radius:3px;padding:2px 4px;vertical-align:2px}
+.ans .menu button{line-height:1.05;padding-top:8px;padding-bottom:8px;border-bottom:1px solid #e3e7ec}
+.back{color:#6a7888;padding-left:8px;min-height:36px;margin-top:4px}
+.pad{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:16px;padding:0 4px}
+.dpad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
+.pad button{border:0;cursor:pointer;touch-action:manipulation}
+.dpad button{background:#26223f;color:#6f6a99;font-size:14px;box-shadow:inset 0 -3px 0 #15122a}
+.dpad .u{grid-area:1/2;border-radius:6px 6px 0 0}.dpad .l{grid-area:2/1;border-radius:6px 0 0 6px}.dpad .c{grid-area:2/2;background:#26223f}.dpad .r{grid-area:2/3;border-radius:0 6px 6px 0}.dpad .d{grid-area:3/2;border-radius:0 0 6px 6px}
+.mid{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mid .pills{display:flex;gap:12px}
+.mid .pills button{font:7px "Press Start 2P";color:#d6d2f2;background:#2c2752;border-radius:14px;padding:8px 10px;min-height:30px;box-shadow:inset 0 -2px 0 #17143a}
+.mid b{font:8px "Press Start 2P";color:#bdb6f0;opacity:.8;text-align:center}
+.ab{display:flex;gap:10px;transform:rotate(-18deg)}
+.ab button{width:54px;height:54px;border-radius:50%;font:12px "Press Start 2P";color:#fff;background:radial-gradient(circle at 35% 30%,#f07a8c,#b8304a);box-shadow:0 4px 0 #6e1a2c}
+.ab button.b{margin-top:22px}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin:14px 0 0}
+#modal{position:fixed;inset:0;background:#0d0b1ccc;display:grid;place-items:center;padding:14px;z-index:9}
+#modal[hidden]{display:none}
+.card{background:#f8f8f0;color:#1e2a36;border:4px solid #3a4b5c;border-radius:10px;max-width:560px;width:100%;max-height:88vh;display:flex;flex-direction:column}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:3px solid #d4dde6;font:11px/1.4 "Press Start 2P"}
+.card header button{font:9px "Press Start 2P";background:#3a4b5c;color:#fff;border:0;border-radius:6px;padding:10px 12px;cursor:pointer;min-height:40px}
+.card .body{overflow:auto;padding:12px 16px 18px;font:21px/1.15 VT323,monospace}
+.card h3{font:10px/1.5 "Press Start 2P";color:#3f3592;margin:14px 0 4px}
+.card p{margin:6px 0}
+.mon{border:2px solid #d4dde6;border-radius:8px;padding:8px 10px;margin:8px 0}
+.mon b{font:10px "Press Start 2P"}
+.meter{height:8px;background:#dfe5ec;border-radius:4px;overflow:hidden;margin:4px 0}.meter i{display:block;height:100%;background:#2e9a58}
+.rv{border-left:5px solid #ccc;padding:4px 10px;margin:10px 0}.rv.ok{border-color:#2e9a58}.rv.no{border-color:#d8482c}
+.rv small{color:#6a7888}
+.sv{width:100%;height:84px;font:16px/1.3 monospace;border:2px solid #b9c4cf;border-radius:6px;padding:8px;background:#fff;color:#1e2a36;word-break:break-all}
+.svb{font:10px "Press Start 2P";background:#3f3592;color:#fff;border:0;border-radius:6px;padding:14px 16px;min-height:44px;cursor:pointer;margin:6px 0}
+.card details{border-top:2px dashed #c9d2db;padding:6px 0}.card summary{font:10px/1.6 "Press Start 2P";color:#3f3592;cursor:pointer;padding:8px 0}
+.sec{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:8px;align-items:center}.sec .meter{margin:0}
+@media(display-mode:standalone){body{background:#3f3592}.top,.foot{display:none}.wrap{padding:calc(env(safe-area-inset-top) + 4px) 0 env(safe-area-inset-bottom)}.gba{border-radius:0;box-shadow:none;min-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 4px);background:#3f3592}}
+@media(max-width:420px){.panel{font-size:21px}.dpad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px)}.ab button{width:48px;height:48px}.mid b{display:none}.mid .pills{flex-direction:column;gap:8px}}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1>SIE Arcade</h1>
+    <p>Learn the FINRA SIE exam from zero. Start in class, use it on clients in Product Mon, keep it fresh with Daily 5, then test yourself with a timed mock.</p>
+  </header>
+  <div class="gba">
+    <div class="bezel">
+      <div class="led"><i></i>POWER</div>
+      <canvas id="cv" width="960" height="640" aria-label="Game screen"></canvas>
+      <div id="panel" class="panel" aria-live="polite"></div>
+    </div>
+    <div class="pad">
+      <div class="dpad"><button class="u" data-k="U" aria-label="Up">▲</button><button class="l" data-k="L" aria-label="Left">◀</button><span class="c"></span><button class="r" data-k="R" aria-label="Right">▶</button><button class="d" data-k="D" aria-label="Down">▼</button></div>
+      <div class="mid"><div class="pills"><button id="snd" type="button">SOUND ON</button><button data-k="A" type="button">START</button></div><b>SIE<br>ARCADE</b></div>
+      <div class="ab"><button class="b" data-k="B" aria-label="B button">B</button><button data-k="A" aria-label="A button">A</button></div>
+    </div>
+  </div>
+  <p class="foot">Tap the text box or a choice. Keyboard: arrows, Z or Enter for A, X or Esc for B. Facts checked Dec 2026. The practice questions are original and are not FINRA’s, so also test yourself on outside mocks before you book.</p>
+</main>
+<div id="modal" hidden></div>
+<script src="course/lib.js"></script>
+<script src="course/s2.js"></script>
+<script src="course/s3.js"></script>
+<script src="course/s1.js"></script>
+<script src="course/s4.js"></script>
+<script src="course/drills.js"></script>
+
+<script>
+{
+/* ================= TUNABLES ================= */
+const TUNABLES={
+ STORE:'sie-arcade-v1',
+ SRS_DAYS:[0,0,1,3,7,14],      // Leitner box n -> days until due again (box 1 = today)
+ MASTERED_BOX:4,
+ CLASS_FIRST:["basic","stock","tsy"], // lessons needed before the brokerage opens
+ RUN_CLIENTS:5, MAX_STRIKES:3, QS_PER_CLIENT:3,
+ DOUBT_MAX:30, DMG:10, MULT:{best:1.5,ok:1,bad:.5},
+ MON_CONF:60, CONF_LOSS:20,
+ REFERRAL:3000, FINE:2500,
+ MENU_MONS:6,        // products offered per client
+ MOCK:{S1:13,S2:35,S3:25,S4:7}, MOCK_PRE:{S1:1,S2:2,S3:2,S4:0}, MOCK_MIN:105, MOCK_MATH:{S1:1,S2:4,S3:3,S4:0},
+ QUICK_N:20, QUICK_MIN:26, PASS_AIM:80, GYM_N:8,
+ DAILY_N:5, TYPE_MS:20
+};
+
+/* ================= DATA ================= */
+const SEC={S1:['CAP MKTS','#2f7fd8'],S2:['PRODUCTS','#e0603c'],S3:['TRADING','#2e9a58'],S4:['REG','#8a55d0'],ALL:['ALL','#b8860b']};
+const SECN={S1:'Capital markets',S2:'Products',S3:'Trading & accounts',S4:'Regulation'};
+const UNITS=['PRODUCTS 1: THE CORE','PRODUCTS 2: THE REST','TRADING & ACCOUNTS','CAPITAL MARKETS','RULES OF THE JOB'];
+const CABS=[
+ {id:'mon',name:'PRODUCT MON',sec:'S2',live:true,mech:'Match a product to a client, then answer the client’s questions in battle. Reg BI as type matchups.'},
+ {id:'daily',name:'DAILY 5',sec:'ALL',live:true,mech:'Five questions you’re due for, every day. Keep the streak alive.'},
+ {id:'mock',name:'MOCK EXAM',sec:'ALL',live:true,mech:'80 questions, 105 minutes, weighted like the real thing.'},
+ {id:'gym',name:'MATH GYM',sec:'S2',live:true,mech:'Yields, options, margin and splits with fresh numbers every time.'},
+ {id:'seesaw',name:'BOND SEESAW',sec:'S2',r:'R2',mech:'Scrub market rates and watch price, current yield, YTM and YTC tilt. Order them for premium vs discount bonds.'},
+ {id:'dojo',name:'OPTIONS DOJO',sec:'S2',r:'R2',mech:'The four basic positions as fighting stances. Breakeven, max gain and max loss work like frame data.'},
+ {id:'desk',name:'COMPLY DESK',sec:'S3',r:'R3',mech:'Customers and wires come across your desk. Stamp APPROVE, CTR, SAR, ESCALATE or REJECT.'},
+ {id:'margin',name:'MARGIN RUN',sec:'S3',r:'R3',mech:'Equity is fuel. Drop below 25% maintenance and you get a margin call.'},
+ {id:'chrono',name:"CHRONO '33",sec:'S1',r:'R3',mech:'Travel to 1929, 1933, 1934, 1940, 1970, 2001 and 2024 to see why each law exists.'},
+ {id:'objection',name:'OBJECTION!',sec:'S4',r:'R4',mech:'A FINRA hearing. Press the testimony and present the rule: U4/U5 deadlines, gifts, OBAs.'},
+ {id:'run',name:'THE RUN',sec:'ALL',r:'R4',mech:'Roguelike deckbuilder. Every cabinet’s cards in one run, and misses come back as curse cards.'}
+];
+const MONS=[
+ {id:'muni',name:'MUNIMON',type:'TAX-FREE',comm:600,c:['#7fb8e8','#e8f2fb','#3d6c99'],f:'dome',risk:'Low–med (credit, interest rate)',liq:'Medium',tax:'Interest federal tax-exempt; usually state-exempt in-state',d:'Municipal bonds. GO bonds are backed by taxing power; revenue bonds by project fees. Offered by official statement. MSRB writes the rules.'},
+ {id:'tsy',name:'TREASAUR',type:'SAFE',comm:200,c:['#8cc48a','#eaf6e6','#3f7a3c'],f:'horns',risk:'No default risk; still interest-rate and inflation risk',liq:'Very high',tax:'Federally taxable; exempt from state and local',d:'T-bills (≤1 yr, discount), notes (2–10 yrs) and bonds (20–30 yrs). Backed by the full faith and credit of the U.S.'},
+ {id:'stock',name:'STOCKLING',type:'EQUITY',comm:400,c:['#e8a25a','#fbe9d2','#9a5a1e'],f:'ears',risk:'High (market and business risk)',liq:'High if listed',tax:'Dividends and capital gains',d:'Common stock: voting rights, limited liability, last in line in liquidation. Growth over long horizons.'},
+ {id:'fund',name:'FUNDASAUR',type:'PACKAGED',comm:2500,c:['#c98ad8','#f4e6f8','#7a3d8a'],f:'plates',risk:'Varies by fund; diversified',liq:'Redeemable daily at NAV',tax:'Pass-through of dividends and gains',d:'Open-end mutual fund. Buy at POP (NAV + any load), redeem at NAV. Breakpoints, LOI (13 months), share classes A/B/C.'},
+ {id:'opt',name:'OPTIOWL',type:'DERIVATIVE',comm:1200,c:['#9a8f7a','#efe9dc','#5a5040'],f:'tufts',risk:'High; buyer’s max loss = premium',liq:'High if listed',tax:'Gains and losses',d:'Puts and calls. Hedge or speculate. Requires the ODD and options account approval. Cleared by the OCC.'},
+ {id:'va',name:'ANNUITORT',type:'INSURANCE',comm:5000,c:['#6fbfb0','#e2f5f1','#2f7468'],f:'shell',risk:'Owner bears investment risk',liq:'Low (surrender charges)',tax:'Tax-deferred growth; 10% penalty before 59½',d:'Variable annuity. Separate account with subaccounts. For long-term retirement savings after other plans are maxed.'},
+ {id:'529',name:'GRADLING',type:'MUNI FUND',comm:1500,c:['#f2c84b','#fdf4d6','#a07a10'],f:'cap',risk:'Varies by portfolio',liq:'Restricted to qualified education use',tax:'Qualified withdrawals federally tax-free',d:'529 plan, a municipal fund security. The owner controls it, not the beneficiary. Savings plans and prepaid tuition plans.'},
+ {id:'reit',name:'REITHORN',type:'REAL ESTATE',comm:500,c:['#e87a7a','#fbe4e4','#9a3434'],f:'roof',risk:'Market, interest rate, real estate',liq:'High if exchange-listed',tax:'Dividends taxed mostly as ordinary income',d:'Real estate investment trust. Must distribute at least 90% of taxable income. Equity REITs earn rents; mortgage REITs earn interest.'},
+ {id:'corp',name:'CORPODON',type:'CORPORATE DEBT',comm:500,c:['#8f9bd8','#eceefb','#3f4a8a'],f:'tower',risk:'Credit, interest rate, call',liq:'Medium',tax:'Interest fully taxable',d:'Corporate bonds. Secured, debenture, subordinated, convertible, zero. Investment grade stops at BBB-/Baa3.'},
+ {id:'etf',name:'ETFALCON',type:'INDEX BASKET',comm:100,c:['#6fc3e0','#e6f6fc','#24708c'],f:'wings',risk:'Market risk of what it tracks',liq:'Very high, trades all day',tax:'Dividends and capital gains, usually tax-efficient',d:'Exchange-traded fund. A basket that trades like a stock: limit orders, shorting and margin all work. Low fees.'},
+ {id:'mmkt',name:'CASHMUNK',type:'CASH-LIKE',comm:50,c:['#d9b07a','#fbf1e0','#8a5a26'],f:'cheeks',risk:'Very low, but not FDIC-insured',liq:'Very high',tax:'Interest taxable (muni versions differ)',d:'Money market fund. Holds short-term debt and aims for a steady $1 a share. A place to park cash, not to grow it.'},
+ {id:'dpp',name:'DERRICKO',type:'PARTNERSHIP',comm:7000,c:['#7d7a86','#e9e8ee','#3a3842'],f:'derrick',risk:'High; the business can fail',liq:'Very low',tax:'Income and losses pass through; passive losses offset passive income only',d:'Direct participation program, usually a limited partnership. The general partner runs it; limited partners risk what they put in.'}
+];
+const CLIENTS=[
+ {name:'ROSE',p:{skin:'#c68c5a',hair:'#d8d8d8',top:'#7a4a8a'},prof:'72, retired. Wants steady income and safety. 35% tax bracket, taxable account.',best:'muni',ok:['tsy','fund','corp'],why:'High bracket plus an income goal points to munis: federally tax-free interest beats a taxable yield of the same size. Treasuries or a bond fund are reasonable, but not the best fit.'},
+ {name:'DEV',p:{skin:'#8a5a3a',hair:'#1a1410',top:'#2f6fb0'},prof:'28, engineer. 30-year horizon, high risk tolerance, already has a diversified 401(k). Wants long-term growth.',best:'stock',ok:['fund','reit','etf'],why:'Long horizon, high tolerance and already diversified: equities fit growth. A VA or options would be unsuitable for this goal.'},
+ {name:'MAYA',p:{skin:'#e2b38b',hair:'#5a3a20',top:'#d8603c'},prof:'34. Daughter is 4. Wants to save for college with tax advantages.',best:'529',ok:['fund','etf'],why:'A 529 gives federally tax-free growth and withdrawals for qualified education. Maya stays the owner and keeps control.'},
+ {name:'LEO',p:{skin:'#f0c8a0',hair:'#c08040',top:'#3a9a6a'},prof:'25, first job. $3,000 to invest. Wants diversification.',best:'fund',ok:['etf'],why:'Small dollars plus a need for diversification is the textbook case for a mutual fund. One stock is not diversified.'},
+ {name:'HANK',p:{skin:'#d8a070',hair:'#6a6a6a',top:'#3a3a5a'},prof:'58. Owns 1,000 shares of XYZ with big gains. Fears a drop before earnings next month. Options-approved.',best:'opt',ok:[],why:'Buying puts hedges a long stock position: the puts gain if XYZ falls, and the cost is capped at the premium.'},
+ {name:'TECHCO',p:{skin:'#b07850',hair:'#2a1c14',top:'#1f2f5a'},prof:'Startup CFO. Must park $2M for payroll in 3 months. Safety and liquidity first.',best:'tsy',ok:['mmkt'],why:'T-bills: short-term, highly liquid, no default risk. A money market fund is an OK alternative. Anything volatile is unsuitable.'},
+ {name:'PRIYA',p:{skin:'#a8754f',hair:'#1a1410',top:'#b0306a'},prof:'45, high earner. Maxed her 401(k) and IRA. Wants more tax-deferred retirement growth, 20-year horizon. Fine with lockups.',best:'va',ok:['fund','stock','etf'],why:'After maxing qualified plans, a variable annuity adds tax-deferred growth. Her long horizon makes the surrender charges acceptable. This is the one client a VA fits.'},
+ {name:'GRACE',p:{skin:'#e8c0a0',hair:'#9a6a3a',top:'#4a8a8a'},prof:'60. Wants real-estate income exposure but must be able to sell any day.',best:'reit',ok:['fund','etf'],why:'An exchange-listed REIT gives real-estate income with daily liquidity. Non-listed REITs and DPPs would fail her liquidity need.'},
+ {name:'OMAR',p:{skin:'#9a6a44',hair:'#2a1c14',top:'#c88a20'},prof:'30. Wants a vote in the company and a full share of its growth. Won’t need the money for 20 years and can take big swings.',best:'stock',ok:['fund','etf'],why:'Voting rights plus uncapped growth means common stock. A stock fund gets the growth, but the fund casts the votes.'},
+ {name:'NINA',p:{skin:'#f0c8a0',hair:'#c8c8c8',top:'#4a6a9a'},prof:'66, retired. Low federal bracket, but her state taxes income heavily. Will not accept any default risk.',best:'tsy',ok:[],why:'Treasuries have virtually no default risk, and their interest is exempt from state tax. A muni still carries credit risk, and its federal break is worth less in a low bracket.'},
+ {name:'VIC',p:{skin:'#c68c5a',hair:'#1a1410',top:'#2e8a8a'},prof:'50, surgeon in the top tax bracket. Wants steady interest in a taxable account and plans to hold to maturity.',best:'muni',ok:['tsy','corp'],why:'The higher the bracket, the more federally tax-free interest is worth. Treasuries are safe, but he’d owe federal tax on every payment.'},
+ {name:'SAM',p:{skin:'#e2b38b',hair:'#7a3a1a',top:'#6a4aa0'},prof:'40. No time to pick investments. Wants a professional to run a broad mix, starting with $100 a month.',best:'fund',ok:['etf'],why:'Professional management, broad diversification and small regular purchases describe a mutual fund.'},
+ {name:'BEA',p:{skin:'#8a5a3a',hair:'#b0b0b0',top:'#b04a6a'},prof:'63. Wants to pay for her grandson’s college in 12 years and keep control of the money until then.',best:'529',ok:['fund','etf'],why:'A 529 gives her tax-free growth for education, and as owner she keeps control. A plain fund works but is taxed along the way.'},
+ {name:'TONI',p:{skin:'#d8a070',hair:'#3a2418',top:'#d06a30'},prof:'47. Wants a share of rent from apartments and offices without being a landlord. Has $5,000 and wants to be able to sell.',best:'reit',ok:['fund','etf'],why:'A listed equity REIT passes through rental income in small, sellable pieces.'},
+ {name:'CARL',p:{skin:'#f0c8a0',hair:'#8a6a4a',top:'#3a6a3a'},prof:'52. Already maxed his 401(k) and IRA. Has separate savings. Wants market growth now and income he can’t outlive from age 70.',best:'va',ok:['fund','etf'],why:'Income for life is what an annuity does, and the variable kind keeps him in the market. Maxed plans, separate savings and an 18-year wait make the charges tolerable.'},
+ {name:'ZOE',p:{skin:'#a8754f',hair:'#2a1410',top:'#a02a4a'},prof:'38, options-approved. Expects XYZ to jump within two months. Wants her loss capped at a small amount she can afford to lose.',best:'opt',ok:[],why:'A long call profits if XYZ jumps, and the most she can lose is the premium. Buying the stock would put far more at risk.'},
+ {name:'INGRID',p:{skin:'#f0c8a0',hair:'#d8b060',top:'#5a4a9a'},prof:'55. Investing inside her IRA. Wants more interest than Treasuries pay and accepts some risk that a company could fail.',best:'corp',ok:['fund','tsy','etf'],why:'Investment-grade corporates pay more than Treasuries in exchange for credit risk. Inside an IRA the interest isn’t taxed each year, which also makes a muni pointless there.'},
+ {name:'RAY',p:{skin:'#6b4226',hair:'#1a1410',top:'#c05a2a'},prof:'48. Wants steady interest from one company, plus a chance to share in the upside if its stock takes off.',best:'corp',ok:['stock'],why:'That’s a convertible corporate bond: interest now, with the right to swap into shares later.'},
+ {name:'KAI',p:{skin:'#e2b38b',hair:'#1a1a2a',top:'#2a8ab0'},prof:'29. Wants to own the whole S&P 500 at the lowest cost and use limit orders during the day.',best:'etf',ok:['fund'],why:'An index ETF does both. A mutual fund can track the same index, but it prices once a day and doesn’t take limit orders.'},
+ {name:'LENA',p:{skin:'#c68c5a',hair:'#4a2a1a',top:'#8a3a5a'},prof:'35. Wants broad, cheap diversification with no sales load, and the freedom to sell mid-day if she has to.',best:'etf',ok:['fund','stock'],why:'Low cost, broad and tradable all day describes an ETF. One stock isn’t broad, and it’s the weaker choice here.'},
+ {name:'DANA',p:{skin:'#e8c0a0',hair:'#7a2a1a',top:'#3a7a6a'},prof:'41. Sold her house. Needs to write checks from the money any day over the next two months. Can’t risk a drop.',best:'mmkt',ok:['tsy'],why:'A money market fund aims for a steady $1 and offers check-writing. T-bills are just as safe but have to mature or be sold first.'},
+ {name:'OTIS',p:{skin:'#5a3a26',hair:'#c8c8c8',top:'#5a6a8a'},prof:'70. This is his emergency fund. Wants to add and withdraw any day. Doesn’t care about growth.',best:'mmkt',ok:['tsy'],why:'Emergency money needs instant access and a steady value. That’s cash management, not investing.'},
+ {name:'GUS',p:{skin:'#d8a070',hair:'#5a5a5a',top:'#6a5a2a'},prof:'58, accredited. Has large passive income from rental partnerships and wants passive losses to offset it. Won’t need this money for 10 years.',best:'dpp',ok:[],why:'Only a partnership passes losses through, and passive losses only offset passive income. He has that income, the wealth and the time.'},
+ {name:'WREN',p:{skin:'#f0c8a0',hair:'#e0e0e0',top:'#2a4a3a'},prof:'60, wealthy. Wants direct ownership in oil and gas drilling with its income and deductions. Can wait a decade and can afford to lose it all.',best:'dpp',ok:['stock'],why:'A drilling partnership gives direct participation in the income and the deductions. She can handle the risk and the lock-up.'}
+];
+const TAGN={muni:'MUNIS',tsy:'TREASURIES',stock:'EQUITIES',fund:'FUNDS','opt':'OPTIONS',va:'ANNUITIES','529':'529 PLANS',reit:'REITS',risk:'RISK',basic:'BASICS'};
+/* question bank: [id, tag, question, [4 answers], correctIndex, explanation] */
+const QB=[
+ ['b1','basic','An investor who buys a company’s bond is best described as:',['A creditor (lender) of the company','A part owner of the company','A voting member of the company','A guarantor of the company’s debt'],0,'Bond = lend, so you’re a creditor. Stock = own.'],
+ ['b2','basic','A bond with $1,000 par and a 5% coupon pays how much interest per year?',['$50','$5','$500','$1,050'],0,'Coupon is a percent of par: 5% x $1,000 = $50, usually paid as $25 twice a year.'],
+ ['b3','basic','An investment with a much higher potential return usually comes with:',['More risk','Less risk','No risk','A guarantee'],0,'Risk and potential return rise together. Nobody pays extra for nothing.'],
+ ['b4','basic','Liquidity describes how easily an investment can be:',['Turned into cash quickly at a fair price','Passed on to heirs','Insured against loss','Exchanged for common stock'],0,'Liquid = quick to sell at a fair price. Listed stock is liquid. A private deal isn’t.'],
+ ['b5','basic','Under Regulation Best Interest, a broker recommending a product to a retail customer must act in the best interest of:',['The customer','The brokerage firm','The issuer','The broker'],0,'Reg BI puts the retail customer’s interest ahead of the broker’s pay.'],
+ ['m1','muni','Interest on a municipal bond is generally exempt from:',['Federal income tax','State income tax in every state','Capital gains tax','All taxes'],0,'Muni interest is federally tax-exempt. It’s usually state-exempt only for in-state residents, and capital gains are still taxable.'],
+ ['m2','muni','A general obligation (GO) bond is backed by:',['The issuer’s full faith, credit and taxing power','Tolls and fees from the financed project','The U.S. government','Bond insurance only'],0,'GO = taxing power. Revenue bonds are backed by the project’s own income, such as tolls or fees.'],
+ ['m3','muni','The offering document for a new municipal issue is the:',['Official statement','Prospectus','Red herring','Form U4'],0,'Munis are exempt from ’33 Act registration, so the disclosure document is the official statement, not a prospectus.'],
+ ['m4','muni','Who writes the rules for municipal securities dealers?',['MSRB','NASAA','SIPC','OCC'],0,'The MSRB writes muni rules (G-rules). FINRA, the SEC and bank regulators enforce them.'],
+ ['t1','tsy','Which Treasury is issued at a discount, pays no coupon and matures in one year or less?',['T-bill','T-note','T-bond','TIPS'],0,'T-bills are short-term discount instruments. Notes run 2–10 years and bonds 20–30 years, and both pay coupons.'],
+ ['t2','tsy','U.S. Treasury securities have virtually no:',['Default (credit) risk','Interest-rate risk','Inflation risk','Reinvestment risk'],0,'They’re backed by the full faith and credit of the U.S., but prices still fall when rates rise.'],
+ ['t3','tsy','Interest on Treasury securities is:',['Federally taxable, exempt from state and local tax','Federally exempt, state taxable','Taxable at every level','Tax-free everywhere'],0,'Treasuries mirror munis: federal tax applies, state and local tax doesn’t.'],
+ ['t4','tsy','If market interest rates rise, the price of an existing fixed-rate bond:',['Falls','Rises','Stays at par','Converts to a variable rate'],0,'The seesaw: price and yield move in opposite directions.'],
+ ['e1','stock','In a liquidation, common stockholders are paid:',['Last, after creditors and preferred holders','First','Before bondholders','Equally with preferred holders'],0,'Lenders and other creditors come first, then preferred stock. Common stock is last in line.'],
+ ['e2','stock','A right that common stockholders typically have and preferred holders usually don’t is:',['Voting rights','A fixed dividend','Priority in liquidation','A guaranteed return'],0,'Common stock carries the vote. Preferred stock trades the vote for dividend and liquidation priority.'],
+ ['e3','stock','After a 2-for-1 split, an investor with 100 shares at $80 holds:',['200 shares at $40','200 shares at $80','50 shares at $160','100 shares at $40'],0,'A split changes the share count and price, not the total value: $8,000 either way. The cost basis per share halves.'],
+ ['e4','stock','SEC Rule 144 governs public resales of:',['Restricted and control securities','Municipal bonds','Mutual fund shares','Options contracts'],0,'Rule 144 sets holding periods and volume limits for restricted stock and stock owned by insiders (control stock).'],
+ ['e5','stock','Cumulative preferred stock means:',['Missed dividends must be paid before any common dividend','It converts into common stock','Its dividend floats with rates','It votes on every matter'],0,'Unpaid cumulative preferred dividends pile up as arrears and must be paid before common holders get anything.'],
+ ['f1','fund','Investors buy open-end mutual fund shares at the:',['Public offering price (NAV plus any sales charge)','Market price on an exchange','Bid price','NAV minus the load'],0,'You buy at POP and redeem at NAV. Closed-end funds are the ones that trade on an exchange.'],
+ ['f2','fund','A letter of intent lets an investor get a breakpoint by investing the required amount within:',['13 months (may be backdated 90 days)','6 months','24 months','90 days'],0,'LOI = 13 months, with up to 90 days of backdating. Rights of accumulation count existing holdings toward breakpoints.'],
+ ['f3','fund','Class A mutual fund shares typically have:',['A front-end load and lower ongoing expenses','No load at all','A back-end CDSC that declines over time','A level load with high 12b-1 fees'],0,'A = front-end load and breakpoints. B = back-end CDSC. C = level load, best for short horizons.'],
+ ['f4','fund','Recommending a purchase just below a breakpoint to earn a higher sales charge is called:',['Breakpoint selling, which is prohibited','Rights of accumulation','Dollar-cost averaging','A letter of intent'],0,'Breakpoint selling violates FINRA rules. Reps must tell customers about breakpoint discounts.'],
+ ['f5','fund','Closed-end fund shares:',['Trade on an exchange at market price, at a premium or discount to NAV','Are always redeemed by the fund at NAV','Are sold continuously by the fund','Cannot be sold short'],0,'Closed-end funds issue a fixed number of shares that trade in the secondary market.'],
+ ['o1','opt','An investor buys 1 XYZ Jan 50 call at 3. The breakeven is:',['53','47','50','3'],0,'Calls add: strike + premium = 50 + 3 = 53.'],
+ ['o2','opt','The maximum loss for the buyer of a put is:',['The premium paid','Unlimited','The strike price','The strike minus the premium'],0,'The most an option buyer can lose is the premium. Selling uncovered calls is where losses are unlimited.'],
+ ['o3','opt','An investor long 1,000 shares fears a short-term drop. The standard hedge is to:',['Buy puts','Buy calls','Sell puts','Sell uncovered calls'],0,'Long puts gain as the stock falls. That’s protective insurance on a long position.'],
+ ['o4','opt','Which document must a customer receive before or at approval of an options account?',['Options Disclosure Document (ODD)','Official statement','Form CRS only','Margin agreement'],0,'The ODD explains the risks of standardized options. FINRA Rule 2360 governs options accounts.'],
+ ['o5','opt','A call option is in the money when the market price is:',['Above the strike price','Below the strike price','Equal to the premium','Below the breakeven'],0,'Calls are in the money above the strike and puts below it ("Call Up, Put Down").'],
+ ['a1','va','In a variable annuity, the investment risk is borne by:',['The contract owner','The insurance company','FINRA','SIPC'],0,'Variable = the owner bears the investment risk in subaccounts. In a fixed annuity the insurer bears it.'],
+ ['a2','va','Variable annuity premiums are invested through the insurer’s:',['Separate account (subaccounts)','General account','Escrow account','Omnibus account'],0,'Variable products use the separate account, which is why they are securities. Fixed annuities sit in the general account.'],
+ ['a3','va','A withdrawal of earnings from a non-qualified VA before age 59½ is generally:',['Taxed as ordinary income plus a 10% penalty','Tax-free','Taxed as a capital gain','Penalty-free if under $10,000'],0,'Earnings come out first (LIFO), taxed as ordinary income, plus a 10% early-withdrawal penalty before 59½.'],
+ ['a4','va','A major drawback of a variable annuity for someone who may need the money soon is:',['Surrender charges','No death benefit','No tax deferral','Daily NAV pricing'],0,'Surrender charges and the 59½ penalty make VAs poor for liquidity needs. FINRA Rule 2330 covers deferred VA sales.'],
+ ['n1','529','Qualified 529 withdrawals for education expenses are:',['Federally tax-free','Taxed as ordinary income','Taxed as capital gains','Penalized at 10%'],0,'Growth and qualified withdrawals are federally tax-free. Non-qualified withdrawals pay tax plus a 10% penalty on earnings.'],
+ ['n2','529','Who controls the assets in a 529 savings plan?',['The account owner','The beneficiary','The state treasurer','The broker-dealer'],0,'The owner, often a parent, keeps control and can change the beneficiary. The beneficiary has no control.'],
+ ['n3','529','529 plans are classified as:',['Municipal fund securities','Mutual funds','Government securities','Variable contracts'],0,'Municipal fund securities fall under MSRB rules. LGIPs and ABLE accounts are in the same category.'],
+ ['n4','529','A prepaid tuition plan, unlike a 529 savings plan:',['Locks in future tuition at today’s rates','Invests in market portfolios','Has no beneficiary','Is federally taxable'],0,'Prepaid plans buy tuition credits now. Savings plans invest, so the value rises and falls with the market.'],
+ ['n5','529','The lifetime cap on rolling 529 money into the beneficiary’s Roth IRA is:',['$35,000','$10,000','$100,000','There’s no cap'],0,'The SECURE 2.0 rollover: $35,000 lifetime, the 529 must be open 15+ years, and each year is capped at the IRA contribution limit.'],
+ ['r1','reit','To avoid corporate-level tax, a REIT must distribute at least:',['90% of taxable income','50%','75%','100% of all cash flow'],0,'90% distributed = no double taxation. Shareholders pay tax on the dividends.'],
+ ['r2','reit','Which type of REIT is most liquid?',['Exchange-listed','Registered non-listed','Private','All are equally liquid'],0,'Listed REITs trade like stocks. Non-listed and private REITs can be hard to exit.'],
+ ['r3','reit','REIT dividends are generally taxed as:',['Ordinary income','Qualified dividends','Tax-free income','Long-term capital gains only'],0,'Most REIT dividends don’t qualify for the lower qualified-dividend rate.'],
+ ['r4','reit','An equity REIT earns most of its income from:',['Rents on properties it owns','Mortgage interest','Options premiums','Management fees from funds'],0,'Equity REITs own property and earn rent. Mortgage REITs earn interest on real-estate loans.'],
+ ['k1','risk','A 30-year bond’s biggest exposure to a sudden rise in rates is:',['Interest-rate risk','Political risk','Currency risk','Liquidity risk'],0,'The longer the maturity, the more price drops when rates rise.'],
+ ['k2','risk','Which risk can diversification reduce?',['Non-systematic (company-specific) risk','Systematic (market) risk','Inflation risk','Interest-rate risk'],0,'Diversification cuts company and industry risk. Market risk hits everything, so you hedge it instead.'],
+ ['k3','risk','A retiree living on fixed bond income is most exposed to:',['Inflation (purchasing-power) risk','Prepayment risk','Currency risk','Political risk'],0,'Fixed payments buy less as prices rise.'],
+ ['k4','risk','When interest rates fall, mortgage-backed securities face higher:',['Prepayment risk','Default risk','Currency risk','Call protection'],0,'Homeowners refinance, so principal comes back early and has to be reinvested at lower rates.'],
+ ['k5','risk','An investor in ADRs faces which extra risk compared with domestic stock?',['Currency risk','Prepayment risk','Reinvestment risk','Call risk'],0,'ADRs represent foreign shares, so exchange-rate moves change their dollar value.']
+].map(([id,tag,q,a,c,x])=>({id,tag,q,a,c,x}));
+
+/* ================= LESSONS =================
+   One beat = one idea = one card. p: pages, b: chalkboard drawing, n: notebook line */
+const LESSONS=[
+ {tag:'basic',title:'STOCKS VS BONDS',beats:[
+  {c:'b1',b:{k:'flow',rows:[['YOU','COMPANY','cash','a slice','STOCK'],['YOU','COMPANY','loan','interest','BOND']]},n:'Stock = you own (equity). Bond = you lend (debt).',p:[
+   'A company needs cash. It can raise it from investors two ways: sell a piece of itself, or borrow.',
+   'Think of a film. One backer takes points and owns a slice of whatever it makes. Another lends the production money and is owed it back, plus interest.',
+   'Owning a slice is a STOCK, also called equity. Lending is a BOND, also called debt. A bondholder is a lender, not an owner.']},
+  {c:'b2',b:{k:'line',pts:[['-$1,000','buy'],['+$50','yr 1'],['+$50','yr 2'],['+$1,050','maturity']]},n:'Coupon = par x rate. $1,000 at 5% = $50 a year.',p:[
+   'Bonds have three words to know. PAR is the amount owed back, usually $1,000. The COUPON is the interest rate. MATURITY is the day par gets repaid.',
+   'Coupon is a percent of par. A $1,000 bond with a 5% coupon pays $50 a year, usually as $25 every six months.']},
+  {c:'b3',b:{k:'stack',items:['OPTIONS  most risk','STOCKS','BONDS','T-BILLS  least risk'],hi:0},n:'More potential return = more risk. Always.',p:[
+   'Nobody pays you extra for nothing. If something could return a lot more, it’s because you could also lose a lot more.',
+   'So when you see “high return, no risk” on the exam, or in life, it’s wrong.']},
+  {c:'b4',b:{k:'cols',cols:[['LIQUID','Listed stock','T-bills','Sell today'],['ILLIQUID','A building','Private deals','Sell... later']]},n:'Liquidity = how fast it becomes cash at a fair price.',p:[
+   'LIQUIDITY is how fast you can turn something into cash without taking a bad price.',
+   'A listed stock sells in seconds. A camera package takes weeks, or you dump it cheap. If a client may need the money soon, liquidity comes first.']},
+  {c:'b5',b:{k:'big',t:'CLIENT FIRST',s:'Regulation Best Interest (Reg BI)'},n:'Reg BI: the retail customer’s best interest beats your commission.',p:[
+   'Last one, and it runs the whole game. When a broker recommends something to an everyday investor, Regulation Best Interest applies.',
+   'The recommendation has to be in the customer’s best interest, not the one that pays you most. In Product Mon, the juicy commission is the trap.']}]},
+ {tag:'stock',title:'COMMON & PREFERRED STOCK',fit:'Stock fits long horizons, growth goals and people who can stomach big swings.',beats:[
+  {c:'e2',b:{k:'cols',cols:[['COMMON','Votes','Dividend: maybe','Most upside'],['PREFERRED','No vote','Dividend: fixed','Paid sooner']]},n:'Common votes. Preferred gets paid first.',p:[
+   'Stock comes in two kinds. COMMON stock gets a vote, such as electing the board. Its dividend isn’t promised, but it has the most upside.',
+   'PREFERRED stock usually gives up the vote. In exchange it gets a set dividend, and it’s ahead of common in line.']},
+  {c:'e1',b:{k:'stack',items:['1  CREDITORS & BONDS','2  PREFERRED STOCK','3  COMMON STOCK'],hi:2},n:'Bankruptcy line: lenders, then preferred, then common last.',p:[
+   'If a company goes under, whatever is left gets paid out in order. Lenders go first, because they’re owed.',
+   'Owners go after lenders. Preferred is ahead of common, so common stockholders are last and often get nothing. The good news: you can’t lose more than you put in.']},
+  {c:'e5',b:{k:'line',pts:[['skipped','yr 1'],['skipped','yr 2'],['pay ALL 3','yr 3'],['then','common']]},n:'Cumulative = skipped preferred dividends pile up and get paid first.',p:[
+   'Some preferred stock is CUMULATIVE. If the company skips a dividend, it isn’t forgiven. It piles up like unpaid invoices.',
+   'Every missed payment has to be made good before common stockholders see a cent.']},
+  {c:'e3',b:{k:'cols',cols:[['BEFORE','100 shares','$80 each','= $8,000'],['AFTER 2:1','200 shares','$40 each','= $8,000']]},n:'Split: more shares, lower price, same total value.',p:[
+   'A STOCK SPLIT is cutting the same pizza into more slices. You have more pieces, and each one is smaller.',
+   'In a 2-for-1 split, shares double and the price halves. 100 shares at $80 is $8,000. Afterward it’s 200 shares at $40. Still $8,000.']},
+  {c:'e4',b:{k:'big',t:'RULE 144',s:'Selling restricted or insider stock'},n:'Rule 144 = how restricted and control (insider) stock gets sold publicly.',p:[
+   'Not all stock can be sold freely. RESTRICTED stock was bought privately, outside a public offering. CONTROL stock belongs to insiders, like executives.',
+   'SEC RULE 144 is the exit door for both. It sets how long you must hold and how much you can sell at once.']}]},
+ {tag:'tsy',title:'TREASURIES & BOND PRICES',fit:'Treasuries fit people who put safety and quick access to cash ahead of growth.',beats:[
+  {c:'t1',b:{k:'stack',items:['T-BILL  1 yr or less','T-NOTE  2 to 10 yrs','T-BOND  20 to 30 yrs'],hi:0},n:'Bill, Note, Bond = short, medium, long. Bills pay no coupon.',p:[
+   'When the U.S. government borrows, it sells TREASURIES. There are three main kinds. Bill, Note, Bond: short, medium, long.',
+   'T-BILLS last a year or less and pay no coupon. You buy at a discount, say $980, and get $1,000 back. The $20 is your interest.']},
+  {c:'t2',b:{k:'big',t:'BACKED BY USA',s:'No default risk. Prices still move.'},n:'Treasuries: virtually no default risk, but rates and inflation still bite.',p:[
+   'DEFAULT RISK, or credit risk, is the chance the borrower doesn’t pay you back. Treasuries carry virtually none, because the U.S. government stands behind them.',
+   'That doesn’t make them risk-free. Their prices still move when interest rates change, and that’s next.']},
+  {c:'t4',b:{k:'seesaw'},n:'The seesaw: rates up, bond prices down. Rates down, prices up.',p:[
+   'This is the most important picture on the exam. Watch the seesaw: interest rates sit on one end and bond prices on the other.',
+   'Why? Say you own a bond paying 4%. New ones come out paying 6%. Nobody wants yours at full price, so its price has to drop.',
+   'Rates up, prices down. Rates down, prices up. Every time.']},
+  {c:'t3',b:{k:'cols',cols:[['TREASURY','Federal: TAXED','State: free'],['MUNI','Federal: free','State: often taxed']]},n:'Treasury interest: federal tax yes, state and local tax no.',p:[
+   'Taxes on Treasury interest: the federal government taxes it. State and local governments can’t.',
+   'Keep that in mind for the next lesson. Municipal bonds work the other way around.']}]},
+ {tag:'muni',title:'MUNICIPAL BONDS',fit:'Munis fit people in high tax brackets who want steady income in a taxable account.',beats:[
+  {c:'m2',b:{k:'cols',cols:[['GO BOND','Paid by TAXES','Schools, parks'],['REVENUE','Paid by FEES','Toll roads, water']]},n:'GO = taxes. Revenue = fees from the project.',p:[
+   'Cities and states borrow too. Those are MUNICIPAL BONDS, or munis. Ask one question: who pays it back?',
+   'GENERAL OBLIGATION bonds, called GOs, are backed by the power to tax. REVENUE bonds are paid from what the project earns, like bridge tolls.']},
+  {c:'m1',b:{k:'cols',cols:[['TAXABLE','Earn 6%','35% tax','Keep 3.9%'],['MUNI','Earn 4%','0% federal','Keep 4%']]},n:'Muni interest is federally tax-exempt, so high brackets gain most.',p:[
+   'The selling point: muni interest is generally free from FEDERAL income tax. Usually it’s free from state tax too, but only if you live in that state.',
+   'Look at the board. In a 35% bracket, a taxable 6% leaves 3.9%. A 4% muni leaves the full 4%. The lower rate wins.',
+   'That break covers the interest only. Sell a muni for a profit and the gain is still taxed.']},
+  {c:'m3',b:{k:'cols',cols:[['STOCK IPO','Prospectus'],['NEW MUNI','Official','Statement']]},n:'New stock = prospectus. New muni = official statement.',p:[
+   'When a company sells new stock, investors get a disclosure booklet called a PROSPECTUS.',
+   'Munis are exempt from that registration, so they use a different document: the OFFICIAL STATEMENT. City officials make official statements. That’s your hook.']},
+  {c:'m4',b:{k:'flow',rows:[['MSRB','DEALERS','writes rules','','RULES'],['FINRA','DEALERS','enforces','','POLICE']]},n:'MSRB writes muni rules. It doesn’t enforce them.',p:[
+   'The MSRB, the Municipal Securities Rulemaking Board, writes the rules for muni dealers. The M is for municipal.',
+   'It’s the writers’ room, not the police. FINRA, the SEC and bank regulators do the enforcing.']}]},
+ {tag:'risk',title:'NAME THAT RISK',beats:[
+  {c:'k2',b:{k:'cols',cols:[['SYSTEMATIC','Hits everyone','Can’t diversify'],['NON-SYS','Hits one firm','Diversify it']]},n:'Diversification only fixes non-systematic (company) risk.',p:[
+   'Two families of risk. SYSTEMATIC risk hits the whole system, like a crash. Rain cancels every outdoor shoot in town.',
+   'NON-SYSTEMATIC risk hits one company, like a bad product or a lawsuit. One lead actor gets sick.',
+   'Owning many different things, or DIVERSIFYING, shrinks the second kind. It does nothing about the first.']},
+  {c:'k1',b:{k:'seesaw',long:1},n:'Longer maturity = bigger price swings when rates move.',p:[
+   'Back to the seesaw. INTEREST-RATE RISK is the risk that rates rise and your bond’s price falls.',
+   'Time makes it worse. Being stuck with a low rate for 30 years hurts far more than for 3 months, so long bonds swing the hardest.']},
+  {c:'k3',b:{k:'line',pts:[['$50','today'],['$50','10 yrs'],['$50','20 yrs'],['buys less','always']]},n:'Fixed income + rising prices = inflation (purchasing-power) risk.',p:[
+   'A bond pays the same $50 every year. Groceries don’t cost the same every year.',
+   'That’s INFLATION RISK, also called purchasing-power risk. It hits hardest when someone lives on fixed payments for a long time.']},
+  {c:'k4',b:{k:'flow',rows:[['HOMEOWNER','YOU','pays early','','RATES FALL'],['YOU','NEW BOND','reinvest','lower rate','OUCH']]},n:'Rates fall, homeowners refinance, you get repaid too soon: prepayment risk.',p:[
+   'A MORTGAGE-BACKED SECURITY is a bundle of home loans. Homeowners’ payments flow through to you.',
+   'When rates fall, homeowners refinance and pay off the old loans early. You get your money back at the worst time, when new investments pay less. That’s PREPAYMENT RISK.']},
+  {c:'k5',b:{k:'flow',rows:[['TOKYO','ADR','yen','','STOCK'],['ADR','YOU','dollars','','TRADES IN US']]},n:'ADR = foreign stock traded in the U.S. It adds currency risk.',p:[
+   'An ADR, or American Depositary Receipt, lets you buy a foreign company’s stock on a U.S. market, in dollars.',
+   'The company still earns yen or euros underneath. If that currency weakens against the dollar, you lose even if the business is fine. That’s CURRENCY RISK.']}]},
+ {tag:'fund',title:'MUTUAL FUNDS',fit:'Funds fit small amounts, instant diversification and people who want a pro to manage it.',beats:[
+  {c:'f1',b:{k:'cols',cols:[['BUY AT POP','NAV $10.00','+ load $0.50','= $10.50'],['SELL AT NAV','NAV $10.00','','= $10.00']]},n:'Buy at POP (NAV + sales charge). Redeem at NAV.',p:[
+   'A MUTUAL FUND pools money from many people and buys a big basket of investments. One small check gets you a slice of all of it.',
+   'NAV, net asset value, is what one share of the basket is worth. A LOAD is a sales charge. Add them and you get POP, the public offering price.',
+   'You buy at POP. When you leave, the fund buys your shares back at NAV.']},
+  {c:'f5',b:{k:'cols',cols:[['OPEN-END','Fund sells it','Price: NAV','No share limit'],['CLOSED-END','Exchange','Market price','Fixed shares']]},n:'Open-end trades with the fund at NAV. Closed-end trades on an exchange.',p:[
+   'That was an OPEN-END fund. It creates new shares whenever someone buys, like general admission with no cap.',
+   'A CLOSED-END fund prints a fixed number of tickets once. After that, people trade them with each other on an exchange, for more or less than NAV.']},
+  {c:'f3',b:{k:'cols',cols:[['A','Pay at','the front'],['B','Pay when','you leave'],['C','Pay a bit','every year']]},n:'A = front. B = back. C = continuous.',p:[
+   'Same fund, three ways to pay. CLASS A charges you up front, then keeps yearly costs low. Good for large or long-term money.',
+   'CLASS B charges you at the back when you sell, and that fee, the CDSC, shrinks over time. CLASS C charges a level amount every year.',
+   'A is for Ahead, B is for Back, C is for Continuous.']},
+  {c:'f2',b:{k:'line',pts:[['-90 days','backdate'],['SIGN','LOI'],['invest','the rest'],['13 months','deadline']]},n:'Letter of intent: 13 months to reach the breakpoint, backdate 90 days.',p:[
+   'Buy more, pay a lower sales charge. The dollar levels where it drops are BREAKPOINTS. It’s a bulk discount.',
+   'Can’t invest it all today? Sign a LETTER OF INTENT. You get the discount now and have 13 months to put in the rest. It can also reach back 90 days.']},
+  {c:'f4',b:{k:'big',t:'$49,900?',s:'Discount starts at $50,000. Say so.'},n:'Breakpoint selling = hiding the discount to earn more. Prohibited.',p:[
+   'Say the discount starts at $50,000 and your client is about to put in $49,900. You keep quiet, because you’d earn more.',
+   'That’s BREAKPOINT SELLING, and it’s prohibited. You have to tell them how close they are.']}]},
+ {tag:'529',title:'529 COLLEGE PLANS',fit:'A 529 fits someone saving for education who wants a tax break and control.',beats:[
+  {c:'n1',b:{k:'line',pts:[['save','after tax'],['grows','untaxed'],['college','tax-free']]},n:'529 growth is federally tax-free when it’s spent on education.',p:[
+   'A 529 PLAN is a savings account built for education. You put in money you’ve already paid tax on, and it grows untaxed.',
+   'Spend it on qualified education costs and it comes out federally tax-free. Spend it on a car and the earnings get taxed, plus a 10% penalty.']},
+  {c:'n2',b:{k:'flow',rows:[['PARENT','529','controls','','OWNER'],['529','KID','pays school','','BENEFICIARY']]},n:'The owner controls a 529. The beneficiary doesn’t.',p:[
+   'Two roles. The OWNER opens the account, often a parent or grandparent. The BENEFICIARY is the student.',
+   'The owner keeps control, even after the kid turns 18, and can switch to another family member. The student can’t touch it.']},
+  {c:'n4',b:{k:'cols',cols:[['PREPAID','Buy tuition now','Price locked'],['SAVINGS','Invest it','Value moves']]},n:'Prepaid locks in today’s tuition. Savings invests in the market.',p:[
+   'There are two flavors. A PREPAID TUITION plan is like buying next year’s ticket at this year’s price. The cost is locked.',
+   'A SAVINGS plan invests the money, so it can grow or shrink with the market.']},
+  {c:'n3',b:{k:'stack',items:['529 PLANS','ABLE ACCOUNTS','LGIPs (local gov pools)'],hi:0},n:'529s are municipal fund securities, so MSRB rules apply.',p:[
+   'Here’s one the exam likes. 529s are sponsored by states, so they count as MUNICIPAL FUND SECURITIES, not mutual funds.',
+   'State-sponsored means municipal, and municipal means MSRB rules. ABLE accounts and local government pools are in the same family.']},
+  {c:'n5',b:{k:'big',t:'$35,000',s:'Lifetime 529 to Roth IRA rollover'},n:'Leftover 529 money: up to $35,000 lifetime into the student’s Roth IRA.',p:[
+   'What if there’s money left over? Up to $35,000 over a lifetime can move into the beneficiary’s Roth IRA, a retirement account.',
+   'The plan has to be at least 15 years old, and each year’s move is capped at that year’s IRA contribution limit.']}]},
+ {tag:'reit',title:'REITS',fit:'A listed REIT fits someone who wants real-estate income and may need to sell any day.',beats:[
+  {c:'r4',b:{k:'cols',cols:[['EQUITY REIT','Owns buildings','Earns RENT'],['MORTGAGE','Lends on them','Earns INTEREST']]},n:'Equity REIT = rent. Mortgage REIT = interest.',p:[
+   'A REIT, a real estate investment trust, lets you own a slice of many buildings the way a fund gives you a slice of many stocks.',
+   'An EQUITY REIT owns property and collects rent. A MORTGAGE REIT lends on property and collects interest. It’s own versus lend, from Lesson 1.']},
+  {c:'r1',b:{k:'big',t:'90% OUT',s:'Pay it out, skip corporate tax on it'},n:'REITs distribute at least 90% of taxable income.',p:[
+   'Normally profit gets taxed twice: once at the company, then again when you receive a dividend.',
+   'A REIT avoids the company-level tax on what it pays out. The price of that deal: it must distribute at least 90% of its taxable income to shareholders.']},
+  {c:'r3',b:{k:'cols',cols:[['MOST STOCKS','Qualified','Lower rate'],['REITS','Ordinary','Regular rate']]},n:'REIT dividends are mostly taxed as ordinary income.',p:[
+   'Many ordinary stock dividends get a special lower tax rate. They’re called QUALIFIED dividends.',
+   'REIT dividends mostly don’t get it. They’re generally taxed as ordinary income, like your paycheck. The company skipped its tax, so you pay the regular rate.']},
+  {c:'r2',b:{k:'stack',items:['LISTED  sell any day','NON-LISTED  hard to exit','PRIVATE  hardest'],hi:0},n:'Only exchange-listed REITs are easy to sell.',p:[
+   'Three kinds. LISTED REITs trade on an exchange, so you can sell in seconds.',
+   'NON-LISTED REITs are registered but don’t trade, and PRIVATE ones are for select investors. You could wait years to get out of either. If the client needs liquidity, it’s listed or nothing.']}]},
+ {tag:'va',title:'VARIABLE ANNUITIES',fit:'A VA fits a narrow case: retirement accounts already maxed, a long horizon and no need for the cash.',beats:[
+  {c:'a1',b:{k:'cols',cols:[['FIXED','Insurer’s risk','Set payout'],['VARIABLE','YOUR risk','Payout moves']]},n:'Variable = the owner takes the investment risk.',p:[
+   'An ANNUITY is a contract with an insurance company. You pay in now, and it can pay you income later, even for life.',
+   'In a FIXED annuity the insurer promises the return, so the risk is theirs. In a VARIABLE annuity your money rides the market, so the risk is yours.']},
+  {c:'a2',b:{k:'flow',rows:[['VARIABLE','SEPARATE','your risk','','SECURITY'],['FIXED','GENERAL','their risk','','INSURANCE']]},n:'Variable money goes in the separate account. Fixed goes in the general account.',p:[
+   'Follow the money. Variable premiums go into a SEPARATE ACCOUNT, split into SUBACCOUNTS that work a lot like mutual funds.',
+   'It’s kept separate from the insurer’s own money, the GENERAL ACCOUNT. Because you carry the risk, a variable annuity counts as a security.']},
+  {c:'a4',b:{k:'line',pts:[['7%','yr 1'],['5%','yr 3'],['2%','yr 6'],['0%','yr 8']]},n:'Surrender charges make VAs wrong for anyone who needs the cash soon.',p:[
+   'Leave early and the insurer charges a SURRENDER CHARGE. It’s steep at first and shrinks over several years. The board shows a sample schedule.',
+   'So a VA is a poor fit for anyone who might need the money soon. It’s also why a $5,000 commission should make you suspicious.']},
+  {c:'a3',b:{k:'big',t:'59 1/2',s:'Before that: income tax + 10%'},n:'Earnings out before 59½: ordinary income tax plus a 10% penalty.',p:[
+   'Inside the annuity, growth is TAX-DEFERRED. You don’t skip the tax. You pay it later, when you take money out.',
+   'Outside a retirement plan, earnings come out first and are taxed as ordinary income. Before age 59½, there’s generally a 10% penalty on top.']}]},
+ {tag:'opt',title:'OPTIONS',fit:'Options fit approved investors who want to insure a stock they own, or make a bet with a capped loss.',beats:[
+  {c:'o5',b:{k:'payoff',t:'call'},n:'Call = right to buy. In the money when the price is above the strike.',p:[
+   'An OPTION is a contract about buying or selling a stock at a locked price, before a deadline. The locked price is the STRIKE.',
+   'A CALL is the right to BUY. It’s like optioning a script: pay a little now to lock the price, and only go through with it if it’s worth it.',
+   'A PUT is the right to SELL at the strike. Think of it as insurance on a stock.',
+   'If a call lets you buy at $50 while the stock trades at $60, it’s valuable: IN THE MONEY. Calls want the price above the strike. Puts want it below. Call up, put down.']},
+  {c:'o1',b:{k:'payoff',t:'call'},n:'Calls add: breakeven = strike + premium.',p:[
+   'The price of the option is the PREMIUM. “1 XYZ Jan 50 call at 3” means: one contract on XYZ, expires in January, strike $50, premium $3 a share.',
+   'You paid 3, so the stock has to clear 50 by another 3 before you’re ahead. Breakeven is 53. Follow the dot on the board.',
+   'Calls add, puts subtract. A 50 put at 3 breaks even at 47.']},
+  {c:'o2',b:{k:'payoff',t:'put'},n:'An option buyer can lose only the premium.',p:[
+   'Look at the flat part of the line. If things go wrong, the buyer just lets the option expire. The most a BUYER can lose is the premium.',
+   'The SELLER has the obligation. Selling a call on stock you don’t own is the scary one: the price can climb forever, so the loss is unlimited.']},
+  {c:'o3',b:{k:'cols',cols:[['STOCK DROPS','Shares lose'],['LONG PUT','Put gains','= hedge']]},n:'Own the stock and fear a drop? Buy puts.',p:[
+   'Using an option as insurance is called HEDGING. Being LONG means you own it.',
+   'If you own shares and fear a drop, BUY PUTS. As the stock falls, the puts gain. If it never falls, you’re out the premium, like car insurance you didn’t need.']},
+  {c:'o4',b:{k:'big',t:'O.D.D.',s:'Options Disclosure Document'},n:'ODD goes to the customer at or before options approval.',p:[
+   'Options can hurt people, so there’s paperwork first. The customer must get the OPTIONS DISCLOSURE DOCUMENT, the ODD, at or before account approval.',
+   'It spells out the risks. No ODD, no options.']}]}
+];
+
+/* fold the course files into the lesson list and question bank */
+const OLD_SRC={o4:'FINRA 2360',f4:'FINRA 2342',a4:'FINRA 2330',b5:'Regulation Best Interest',e4:'SEC Rule 144',m3:'MSRB G-32',r1:'Internal Revenue Code',n5:'SECURE 2.0 Act'};
+LESSONS.forEach(l=>{l.sec='S2';l.unit=0;l.extras=[]});QB.forEach(q=>{q.sec='S2';q.s=OLD_SRC[q.id]||''});
+const addCard=(l,b)=>QB.push({id:b.c,tag:l.tag,sec:l.sec,q:b.q,a:b.a,c:0,x:b.x,s:b.s});
+COURSE.sort((a,b)=>a.unit-b.unit).forEach(l=>{TAGN[l.tag]=l.name;l.beats.forEach(b=>addCard(l,b));l.extras.forEach(b=>addCard(l,b));LESSONS.push(l)});
+const src=q=>!q.s?'':` (${q.s.replace('*','')}${q.s[0]==='*'?', checked Dec 2026':''})`;
+/* ================= SAVE / SRS ================= */
+const ld=()=>{try{return JSON.parse(localStorage.getItem(TUNABLES.STORE)||'{}')||{}}catch(e){return{}}};
+const SAVE=Object.assign({cards:{},streak:{n:0,last:''},best:0,runs:0,taught:{},mock:null,mocks:[]},ld());
+const save=()=>{try{localStorage.setItem(TUNABLES.STORE,JSON.stringify(SAVE))}catch(e){}};
+const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>dstr(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dstr(d)};
+const box=id=>(SAVE.cards[id]&&SAVE.cards[id].b)||0;
+const isDue=id=>{const c=SAVE.cards[id];return !c||c.d<=today()};
+const taught=id=>!!SAVE.taught[id];
+const learned=tag=>LESSONS.find(l=>l.tag===tag).beats.every(b=>taught(b.c));
+const nextLesson=()=>LESSONS.findIndex(l=>!learned(l.tag));
+const lessonsDone=()=>LESSONS.filter(l=>learned(l.tag)).length;
+const team=()=>MONS.filter(m=>learned(m.id));
+const brokerageOpen=()=>TUNABLES.CLASS_FIRST.every(learned);
+const known=()=>QB.filter(q=>taught(q.id));
+/* first time a card is taught it starts at box 1, whatever a lucky guess did to it before */
+function teach(id){if(taught(id))return;SAVE.taught[id]=1;SAVE.cards[id]={b:1,d:today()};save()}
+/* a right answer only moves a card up when it was due, so cramming can't fake mastery */
+function grade(id,ok){if(ok&&!isDue(id))return;const b=ok?Math.min(5,box(id)+1):1;SAVE.cards[id]={b,d:addDays(TUNABLES.SRS_DAYS[b])};save()}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function pickQs(tags,n,exclude=[]){const pool=shuffle(QB.filter(q=>taught(q.id)&&(!tags||tags.includes(q.tag))&&!exclude.includes(q.id)));
+ pool.sort((p,q)=>(isDue(q.id)-isDue(p.id))||(box(p.id)-box(q.id)));return pool.slice(0,n)}
+const dueCount=()=>known().filter(q=>isDue(q.id)).length;
+const mastered=()=>known().filter(q=>box(q.id)>=TUNABLES.MASTERED_BOX).length;
+const tagMastery=t=>{const qs=QB.filter(q=>q.tag===t);return qs.reduce((s,q)=>s+box(q.id),0)/(qs.length*5)};
+
+/* ================= UTIL / AUDIO ================= */
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const money=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString('en-US');
+let AC=null,mute=false;
+function tone(f,d=.05,type='square',v=.03){if(mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d+.02)}catch(e){}}
+const blip=()=>tone(980,.025,'square',.012);
+const jingle=fs=>fs.forEach((f,i)=>setTimeout(()=>tone(f,.12,'square',.035),i*110));
+document.getElementById('snd').onclick=e=>{mute=!mute;e.currentTarget.textContent=mute?'SOUND OFF':'SOUND ON';if(!mute)tone(880,.06)};
+
+/* ================= CANVAS ================= */
+const cv=document.getElementById('cv'),c=cv.getContext('2d');
+c.setTransform(4,0,0,4,0,0);
+const S={scene:'title',lesson:null,beat:0,board:null,talk:false,t:0,sel:0,mon:null,client:null,opp:null,me:null,run:null};
+const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
+const V=(s,x,y,size=12,col='#f4f4e8',al='left')=>{c.font=size+'px VT323,monospace';c.textAlign=al;c.textBaseline='top';c.fillStyle=col;c.fillText(s,x,y)};
+function T(s,x,y,size=8,col='#202020',al='left'){if(size<7){V(s,x,y-2,size*2,col,al);return}c.font=size+'px "Press Start 2P",monospace';c.textAlign=al;c.textBaseline='top';c.fillStyle=col;c.fillText(s,x,y)}
+function TS(s,x,y,size,col,al){T(s,x+1,y+1,size,'#00000099',al);T(s,x,y,size,col,al)}
+function blob(cx,cy,rx,ry,col){for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(1-(y*y)/(ry*ry)));R(cx-w,cy+y,w*2,1,col)}}
+function plat(cx,cy,rx,ry,top,rim){for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(1-(y*y)/(ry*ry)));R(cx-w,cy+y,w*2,1,y>ry*.35?rim:top)}}
+
+function spMon(x,y,m){const cx=x+24,cy=y+30,[c1,c2,c3]=m.c;
+ if(m.f==='shell'){blob(cx,cy-4,21,15,'#1d2a28');blob(cx,cy-4,20,14,c3);for(let i=-2;i<=2;i++)R(cx+i*7-2,cy-14+Math.abs(i)*2,4,10,c1)}
+ if(m.f==='plates')for(let i=0;i<5;i++){const px=cx-14+i*7;for(let k=0;k<5;k++)R(px+k*.5,cy-16-k*2+Math.abs(i-2)*2,6-k,2,c3)}
+ blob(cx,cy,18,15,'#1d1d28');blob(cx,cy,17,14,c1);blob(cx,cy+5,10,7,c2);
+ R(cx-9,cy-7,5,6,'#fff');R(cx+4,cy-7,5,6,'#fff');R(cx-7,cy-5,2,3,'#111');R(cx+6,cy-5,2,3,'#111');R(cx-2,cy+1,4,1,'#3a1a1a');
+ R(cx-13,cy+12,8,4,c3);R(cx+5,cy+12,8,4,c3);
+ if(m.f==='dome'){R(cx-7,cy-17,14,4,c3);R(cx-4,cy-21,8,4,c3);R(cx-1,cy-25,2,4,'#f8d848')}
+ if(m.f==='horns'){for(let k=0;k<6;k++){R(cx-14+k*.3,cy-12-k*2,3,2,c3);R(cx+11-k*.3,cy-12-k*2,3,2,c3)}}
+ if(m.f==='ears'){blob(cx-12,cy-12,5,5,c3);blob(cx+12,cy-12,5,5,c3);blob(cx-12,cy-12,2,2,c2);blob(cx+12,cy-12,2,2,c2)}
+ if(m.f==='tufts'){for(let k=0;k<5;k++){R(cx-14+k,cy-12-k*2,3,2,c3);R(cx+11-k,cy-12-k*2,3,2,c3)}R(cx-10,cy-8,8,8,'#f8f0c0');R(cx+2,cy-8,8,8,'#f8f0c0');R(cx-7,cy-5,3,3,'#111');R(cx+5,cy-5,3,3,'#111');for(let k=0;k<3;k++)R(cx-1,cy-1+k,2,1,'#d8a020')}
+ if(m.f==='cap'){R(cx-11,cy-17,22,3,'#202028');R(cx-5,cy-20,10,4,'#202028');R(cx+9,cy-16,1,7,'#f8d848');R(cx+8,cy-10,3,2,'#f8d848')}
+ if(m.f==='roof'){for(let k=0;k<9;k++)R(cx-1-k*1.6,cy-24+k*1.4,2+k*3.2,2,c3);R(cx+7,cy-24,3,6,'#5a3a2a')}
+ if(m.f==='tower'){R(cx-7,cy-24,14,11,c3);for(let i=0;i<3;i++)for(let k=0;k<2;k++)R(cx-5+i*4,cy-22+k*4,2,2,'#f8e08a')}
+ if(m.f==='wings'){for(let k=0;k<7;k++){R(cx-19-k,cy-8+k*2-Math.round(Math.sin(S.t/200)*2),7,3,c3);R(cx+12+k,cy-8+k*2-Math.round(Math.sin(S.t/200)*2),7,3,c3)}R(cx-2,cy-1,5,3,'#e8a020');R(cx-1,cy+2,2,2,'#e8a020')}
+ if(m.f==='cheeks'){blob(cx-13,cy+2,5,5,c2);blob(cx+13,cy+2,5,5,c2);R(cx-10,cy-17,5,5,c3);R(cx+5,cy-17,5,5,c3);R(cx-1,cy-14,2,8,c3);blob(cx,cy+10,4,4,'#f0c030');R(cx-1,cy+8,2,4,'#8a5a00')}
+ if(m.f==='derrick'){for(let k=0;k<12;k++){R(cx-1-k*.55,cy-27+k*1.1,2,2,c3);R(cx+k*.55,cy-27+k*1.1,2,2,c3)}R(cx-3,cy-22,7,1,c3);R(cx-5,cy-18,11,1,c3);R(cx-1,cy-31,2,4,'#141418')}
+ if(m.f==='shell'){R(cx-20,cy-2,4,4,c1);R(cx+16,cy-2,4,4,c1)}}
+
+function spPerson(x,y,p){
+ R(x+10,y+4,28,20,p.hair);R(x+14,y+8,20,20,p.skin);R(x+12,y+4,24,6,p.hair);
+ R(x+18,y+16,3,3,'#1a1a1a');R(x+27,y+16,3,3,'#1a1a1a');R(x+21,y+23,6,1,'#6a3a2a');
+ R(x+20,y+28,8,4,p.skin);R(x+6,y+32,36,24,p.top);R(x+20,y+32,8,6,'#f2f2f2');R(x+8,y+34,2,20,'#ffffff22')}
+
+function hbox(x,y,w,h){R(x,y,w,h,'#3a3a3a');R(x+1,y+1,w-2,h-2,'#f8f8e0');R(x+2,y+h-3,w-4,1,'#d0d0b0')}
+function bar(x,y,w,f){f=Math.max(0,Math.min(1,f));R(x-1,y-1,w+2,6,'#3a3a3a');R(x,y,w,4,'#53605a');const fw=Math.round(w*f);R(x,y,fw,4,f>.5?'#58d080':f>.2?'#f8c840':'#f05838');R(x,y,fw,1,'#ffffff66')}
+
+function drawTitle(t){const g=['#0d1030','#141a44','#1d2458','#2a2f6a'];g.forEach((col,i)=>R(0,i*40,240,40,col));
+ for(let i=0;i<40;i++){const x=(i*53)%240,y=(i*29)%150;if((Math.floor(t/400)+i)%7)R(x,y,1,1,'#fff')}
+ TS('SIE ARCADE',120,28,14,'#f8d848','center');T('SECURITIES INDUSTRY ESSENTIALS',120,50,5,'#b8c0ff','center');
+ MONS.slice(0,4).forEach((m,i)=>spMon(14+i*56,78+Math.round(Math.sin(t/300+i)*2),m));
+ if(Math.floor(t/500)%2)TS('PRESS A',120,140,7,'#ffffff','center')}
+
+function drawHall(t){R(0,0,240,160,'#1a1630');for(let y=0;y<160;y+=6)for(let x=(y/6%2)*3;x<240;x+=6)R(x,y,1,1,'#2c2652');
+ TS('SIE ARCADE',8,4,8,'#f8d848');
+ V(`STREAK ${SAVE.streak.n}  DUE ${dueCount()}`,8,14,10,'#b8c0ff');
+ const on0=S.sel===-1;if(on0&&Math.floor(t/300)%2)R(127,1,109,25,'#f8d848');R(129,3,105,21,'#7a5230');R(131,5,101,17,'#24483a');V(`CLASS  ${lessonsDone()}/${LESSONS.length} DONE`,181,8,12,'#f4f4e8','center');
+ CABS.forEach((k,i)=>{const col=i%4,row=Math.floor(i/4),x=col*59-5,y=28+row*44,cc=SEC[k.sec][1],on=i===S.sel;
+  if(on&&Math.floor(t/300)%2){R(x+8,y-2,56,44,'#f8d848')}
+  R(x+10,y,52,40,'#0e0c1c');R(x+11,y+1,50,38,cc);R(x+11,y+1,50,6,'#00000044');
+  R(x+15,y+8,42,17,'#0a0a14');
+  if(k.live){R(x+16,y+9,40,15,on?'#9fe0ff':'#5aa8c8');for(let s=0;s<15;s+=3)R(x+16,y+9+s,40,1,'#ffffff22')}
+  else{R(x+31,y+13,10,8,'#6a6a7a');R(x+33,y+10,6,4,'#6a6a7a');R(x+34,y+11,4,3,'#0a0a14');T(k.r,x+36,y+21,4,'#8a8aa0','center')}
+  T(k.name,x+36,y+28,5,'#ffffff','center');R(x+14,y+36,44,2,'#00000055')})}
+
+/* ---- classroom ---- */
+const CH={w:'#f4f4e8',y:'#ffe08a',b:'#a8dcff',r:'#ffb0a0',g:'#b8f0b0'};
+function ln(x1,y1,x2,y2,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
+function arrow(x1,y,x2,col){ln(x1,y,x2,y,col);const d=x2>x1?-3:3;ln(x2,y,x2+d,y-2.5,col);ln(x2,y,x2+d,y+2.5,col)}
+/* shrink to a max width / nudge inside the board so no label is clipped */
+const fit=(s,w,size)=>Math.min(size,Math.floor(w/(s.length*.4)*2)/2);
+const VI=(s,x,y,size,col)=>{const h=s.length*.4*size/2;V(s,Math.max(12+h,Math.min(172-h,x)),y,size,col,'center')};
+const BOARD={
+ flow(b,t){b.rows.forEach(([l,r,up,dn,cap],i)=>{const y=14+i*42;V(cap,92,y-3,12,CH.y,'center');
+  c.strokeStyle=CH.w;c.lineWidth=1;c.strokeRect(12,y+10,48,18);c.strokeRect(124,y+10,48,18);V(l,36,y+13,fit(l,45,12),CH.w,'center');V(r,148,y+13,fit(r,45,12),CH.w,'center');
+  const f=(t/900+i*.5)%1;V(up,92,y+6,fit(up,56,11),CH.b,'center');arrow(64,y+17,120,CH.b);R(64+f*52,y+16,3,3,CH.y);
+  if(dn){arrow(120,y+23,64,CH.g);V(dn,92,y+23,fit(dn,56,11),CH.g,'center')}})},
+ line(b,t){const n=b.pts.length,x=i=>26+i*(132/(n-1)),on=Math.floor(t/700)%(n+1);ln(16,56,168,56,CH.w);
+  b.pts.forEach(([up,dn],i)=>{const h=i===on;R(x(i)-2,54,5,5,h?CH.y:CH.w);VI(up,x(i),i%2?26:36,13,h?CH.y:CH.w);ln(x(i)+.5,i%2?39:49,x(i)+.5,53,'#ffffff55');VI(dn,x(i),62,fit(dn,132/(n-1)+3,12),CH.b)})},
+ stack(b){const n=b.items.length,h=Math.min(22,80/n);b.items.forEach((s,i)=>{const y=54-n*h/2+i*h,hi=i===b.hi;c.strokeStyle=hi?CH.y:CH.w;c.lineWidth=hi?1.5:.75;c.strokeRect(20,y,144,h-3);V(s,92,y+h/2-8,fit(s,138,13),hi?CH.y:CH.w,'center')})},
+ big(b){V(b.t,92,b.t.length>10?28:24,fit(b.t,158,38),CH.y,'center');V(b.s,92,68,fit(b.s,158,12),CH.w,'center')},
+ cols(b){const n=b.cols.length,w=160/n;b.cols.forEach((col,i)=>{const x=12+w*i+w/2;V(col[0],x,16,fit(col[0],w-8,14),CH.y,'center');ln(x-w/2+6,31,x+w/2-6,31,CH.y);col.slice(1).forEach((s,j)=>V(s,x,37+j*16,fit(s,w-6,12),CH.w,'center'));if(i)ln(12+w*i,16,12+w*i,90,'#ffffff44')})},
+ seesaw(b,t){const a=Math.sin(t/1100)*(b.long?.32:.2);c.save();c.translate(92,64);ln(0,0,-9,24,CH.w,1.5);ln(0,0,9,24,CH.w,1.5);c.rotate(a);ln(-62,0,62,0,CH.y,2.5);R(-62,-13,24,12,CH.r);R(38,-13,24,12,CH.b);V('RATES',-50,-13,10,'#1a2a24','center');V('PRICE',50,-13,10,'#1a2a24','center');c.restore();
+  V(a>0?'RATES UP':'RATES DOWN',40,14,13,CH.r,'center');V(a>0?'PRICES DOWN':'PRICES UP',142,14,13,CH.b,'center');
+  if(b.long)V('longer bond = bigger swing',92,88,11,CH.w,'center')},
+ payoff(b,t){const call=b.t==='call',X=p=>24+(p-40)*7,Y=v=>58-v*4.4,pl=p=>call?Math.max(p-50,0)-3:Math.max(50-p,0)-3;
+  ln(24,14,24,90,CH.w);ln(24,Y(0),168,Y(0),'#ffffff66');V('profit',28,12,10,CH.g);V('loss',28,80,10,CH.r);
+  const ps=call?[40,50,60]:[40,50,60];for(let i=0;i<2;i++)ln(X(ps[i]),Y(pl(ps[i])),X(ps[i+1]),Y(pl(ps[i+1])),CH.y,2);
+  ln(X(50),Y(0)-3,X(50),Y(0)+3,CH.w);V('strike 50',X(50),call?Y(0)-14:Y(0)-14,10,CH.w,'center');const be=call?53:47;R(X(be)-1.5,Y(0)-1.5,3,3,CH.b);V('breakeven '+be,call?X(be)+4:27,Y(0)+2,10,CH.b);
+  const p=50+Math.sin(t/1400)*9.5,v=pl(p);c.fillStyle=v>=0?CH.g:CH.r;c.beginPath();c.arc(X(p),Y(v),3,0,7);c.fill();
+  V(`${call?'CALL':'PUT'}  stock $${p.toFixed(0)}  ${v>=0?'+':'-'}$${Math.abs(v).toFixed(0)}/sh`,call?60:168,call?12:12,11,CH.w,call?'left':'right')},
+ quiz(){V('?',92,20,56,CH.y,'center');V('YOUR TURN',92,76,14,CH.w,'center')}
+};
+function spProf(x,y,talk){spPerson(x,y,{skin:'#7a4a2c',hair:'#e4e0d8',top:'#2f5a48'});
+ R(x+8,y+1,32,8,'#e4e0d8');R(x+6,y+5,7,13,'#e4e0d8');R(x+35,y+5,7,13,'#e4e0d8');
+ for(const gx of [16,26]){R(x+gx,y+14,8,7,'#c9a34a');R(x+gx+1,y+15,6,5,'#f4f4f4');R(x+gx+3,y+16,2,3,'#1a1a1a')}R(x+24,y+16,2,1,'#c9a34a');
+ if(talk&&Math.floor(S.t/110)%2)R(x+21,y+23,6,3,'#4a1a1a');R(x+22,y+33,4,9,'#c88a20');R(x-1,y+36,8,5,'#2f5a48');R(x-6,y+33,6,5,'#7a4a2c');ln(x-6,y+34,x-13,y+26,'#e8d8b0',1.5)}
+function drawClass(t){const l=S.lesson;R(0,0,240,160,'#d9c9a8');R(0,112,240,48,'#a5794e');for(let y=120;y<160;y+=10)R(0,y,240,1,'#94693f');
+ R(5,5,174,98,'#7a5230');R(8,8,168,92,'#24483a');R(8,96,168,4,'#1c3a2e');
+ if(S.board){c.save();c.beginPath();c.rect(8,8,168,92);c.clip();BOARD[S.board.k](S.board,t);c.restore()}
+ spProf(190,52,S.talk);R(180,108,60,52,'#7a5230');R(180,108,60,4,'#94683e');
+ const m=l&&MONS.find(q=>q.id===l.tag);if(m)spMon(8,108+Math.round(Math.sin(t/300)),m);else{R(18,140,28,6,'#b04a4a');R(20,134,26,6,'#3a6ab0');R(17,128,28,6,'#c8a030')}
+ if(l){V(`LESSON ${LESSONS.indexOf(l)+1}`,64,116,14,'#3a2412');V(l.title,64,128,fit(l.title,113,13),'#3a2412');l.beats.forEach((b,i)=>{R(64+i*14,145,11,7,'#3a2412');R(65+i*14,146,9,5,taught(b.c)?'#f8d848':'#c8a878')})}}
+
+function drawBattle(t){
+ R(0,0,240,100,'#cfc7ef');for(let i=0;i<4;i++){const x=10+i*58;R(x,10,46,48,'#8d84c4');R(x+2,12,42,44,'#e6f0ff');R(x+22,12,2,44,'#8d84c4')}
+ T('BROKERAGE',120,62,5,'#8d84c4','center');R(0,100,240,60,'#efe6c6');for(let y=104;y<160;y+=10)R(0,y,240,1,'#e0d5b0');
+ const o=S.opp,m=S.me;plat(186,70,42,9,'#d8cea4','#b6ab82');plat(62,146,50,9,'#d8cea4','#b6ab82');
+ if(S.client&&o&&!(o.flash>0&&o.flash%6<3)){const sx=162+o.ox+(o.shake%4<2&&o.shake?2:0);c.save();c.beginPath();c.rect(0,0,240,74);c.clip();spPerson(sx,14+o.oy+Math.round(Math.sin(t/320)),S.client.p);c.restore()}
+ if(S.mon&&m&&!(m.flash>0&&m.flash%6<3)){const sx=38+m.ox+(m.shake%4<2&&m.shake?2:0);c.save();c.beginPath();c.rect(0,0,240,152);c.clip();spMon(sx,100+m.oy+Math.round(Math.sin(t/360+1)),S.mon);c.restore()}
+ if(S.client&&o){hbox(4,6,118,32);T(S.client.name,9,11,8);T('CLIENT',117,12,5,'#202020','right');T('DOUBT',9,26,5,'#c05028');bar(40,25,76,o.hpd/o.max)}
+ if(S.mon&&m){hbox(120,102,116,46);T(S.mon.name,125,107,7);T('CONF',125,120,5,'#c05028');bar(150,119,80,m.hpd/TUNABLES.MON_CONF);
+  if(S.run){T(money(S.run.cash),125,131,6,'#205a30');T('STRIKE '+S.run.strikes+'/'+TUNABLES.MAX_STRIKES,231,131,5,S.run.strikes?'#c03020':'#505050','right')}}
+ if(S.run)T(`CLIENT ${S.run.i+1}/${S.run.n||1}`,236,4,5,'#5a528a','right')}
+
+function drawDaily(t){R(0,0,240,160,'#20304a');for(let i=0;i<30;i++)R((i*37)%240,(i*23)%160,1,1,'#ffffff55');
+ if(S.gym){R(0,0,240,160,'#3a2a34');R(0,118,240,42,'#5a4048');TS('MATH GYM',120,10,12,'#f8d848','center');T('FRESH NUMBERS EVERY TIME',120,28,5,'#f0d0c8','center');const u=Math.round(Math.sin(t/260)*6);R(62,72+u,116,4,'#c8ccd4');for(const x of [54,64,170,180]){R(x,60+u,6,28,'#d04a3a');R(x,60+u,2,28,'#f07a68')}V('%',120,56+u,14,'#ffe08a','center');spMon(96,82,MONS[t%8000<4000?8:4]);if(S.dq)TS(S.dq,220,140,7,'#f8d848','right');return}
+ TS('DAILY 5',120,10,12,'#f8d848','center');T('SPACED REPETITION · ALL SECTIONS',120,28,5,'#b8d0ff','center');
+ const n=SAVE.streak.n;for(let i=0;i<7;i++){const x=22+i*29,lit=i<Math.min(n,7);R(x,52,24,28,'#0e1828');R(x+1,53,22,26,lit?'#ffd070':'#2c3a54');
+  if(lit){const f=Math.round(Math.sin(t/150+i));R(x+9,58+f,6,12,'#f07020');R(x+10,62+f,4,8,'#f8d848')}}
+ TS(`STREAK ${n}`,120,88,10,'#ffffff','center');T(`DUE TODAY ${dueCount()} · MASTERED ${mastered()}/${known().length}`,120,106,5,'#b8d0ff','center');
+ if(S.dq)T(`Q ${S.dq}`,120,124,7,'#f8d848','center')}
+
+function tick(t){S.t=t;for(const k of ['opp','me']){const o=S[k];if(!o)continue;o.ox+=(0-o.ox)*.12;if(Math.abs(o.ox)<.5)o.ox=0;if(o.shake)o.shake--;if(o.flash)o.flash--;if(o.out&&o.oy<80)o.oy+=3;if(o.hpd!==o.hp)o.hpd+=Math.sign(o.hp-o.hpd)*Math.min(Math.abs(o.hp-o.hpd),.5)}
+ c.clearRect(0,0,240,160);({title:drawTitle,hall:drawHall,battle:drawBattle,daily:drawDaily,class:drawClass,mock:drawMock})[S.scene](t);requestAnimationFrame(tick)}
+
+/* ================= INPUT / DIALOG ================= */
+const P=document.getElementById('panel'),MD=document.getElementById('modal');
+let waiter=null,closeModal=null;
+function press(k){if(closeModal){if(k==='A'||k==='B')closeModal();return}if(waiter)waiter(k)}
+const KEYS={Enter:'A',' ':'A',z:'A',Z:'A',x:'B',X:'B',Escape:'B',Backspace:'B',ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R'};
+document.addEventListener('keydown',e=>{const k=KEYS[e.key];if(!k||e.target.tagName==='TEXTAREA')return;if(e.target.closest&&e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;e.preventDefault();press(k)});
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();press(b.dataset.k)}));
+
+function paginate(s,max=150){const parts=s.split(/(?<=[.!?…”])\s+(?=[A-Z“$0-9])/);const out=[];let cur='';for(const p of parts){if(cur&&(cur+' '+p).length>max){out.push(cur);cur=p}else cur=cur?cur+' '+p:p}if(cur)out.push(cur);return out}
+function typePage(str,cls){return new Promise(res=>{
+ P.className='panel'+(cls?' '+cls:'');P.innerHTML='<p></p><span class="more" aria-hidden="true">▼</span>';
+ const p=P.firstChild,mo=P.lastChild;let n=0,done=false;
+ S.talk=cls==='prof';
+ const fin=()=>{clearInterval(iv);S.talk=false;p.textContent=str;done=true;mo.style.visibility='visible'};
+ const iv=setInterval(()=>{n+=2;p.textContent=str.slice(0,n);if(n%8===0)blip();if(n>=str.length)fin()},TUNABLES.TYPE_MS);
+ waiter=k=>{if(k!=='A'&&k!=='B')return;if(!done){fin();return}waiter=null;P.onclick=null;tone(1320,.03,'square',.02);res(k)};
+ P.onclick=()=>waiter&&waiter('A')})}
+async function say(t,cls){for(const pg of paginate(t))await typePage(pg,cls)}
+
+function choose(items,o={}){return new Promise(res=>{
+ let sel=Math.max(0,Math.min(o.start||0,items.length-1));if(items[sel].dis)sel=Math.max(0,items.findIndex(it=>!it.dis));const cols=o.cols||1;
+ P.className='panel'+(o.cls?' '+o.cls:'');P.onclick=null;
+ P.innerHTML=(o.head?`<div class="mhead">${o.head}</div>`:'')+`<div class="menu c${cols}">`+items.map((it,i)=>`<button type="button" data-i="${i}"${it.dis?' disabled':''}>${it.label}</button>`).join('')+'</div>'+(o.back?'<button type="button" class="back">◀ BACK (B)</button>':'');
+ const bs=[...P.querySelectorAll('.menu button')];
+ const mark=()=>{bs.forEach((b,i)=>b.classList.toggle('on',i===sel));if(o.onMove)o.onMove(sel)};mark();
+ const done=i=>{waiter=null;S.abort=null;tone(1320,.035,'square',.02);res(i)};S.abort=()=>done(-9);
+ bs.forEach((b,i)=>{b.onclick=e=>{e.stopPropagation();if(!items[i].dis)done(i)};b.onpointerenter=e=>{if(e.pointerType==='mouse'){sel=i;mark()}}});
+ const bk=P.querySelector('.back');if(bk)bk.onclick=e=>{e.stopPropagation();done(-1)};
+ waiter=k=>{const n=items.length;const st=k==='U'?-cols:k==='D'?cols:k==='L'?-1:k==='R'?1:0;
+  if(st){let j=sel;for(let g=0;g<n;g++){j=(j+st+n)%n;if(!items[j].dis)break}sel=j;mark();bs[sel].scrollIntoView({block:'nearest'});tone(660,.02,'square',.015);return}
+  if(k==='A')done(sel);else if(k==='B'&&o.back)done(-1)}})}
+const L=s=>({label:s});
+const tagHTML=k=>`<span class="tag" style="background:${SEC[k][1]}">${SEC[k][0]}</span>`;
+
+function modal(title,html){return new Promise(res=>{
+ MD.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><span>${esc(title)}</span><button type="button" class="x">✕ CLOSE</button></header><div class="body">${html}</div></div>`;
+ MD.hidden=false;const x=MD.querySelector('.x');x.focus();
+ const close=()=>{MD.hidden=true;MD.innerHTML='';closeModal=null;res()};closeModal=close;x.onclick=close;MD.onclick=e=>{if(e.target===MD)close()}})}
+const meter=t=>`<small>Memory strength</small><div class="meter"><i style="width:${Math.round(tagMastery(t)*100)}%"></i></div>`;
+const dexHTML=()=>MONS.map(m=>learned(m.id)?`<div class="mon"><b>${m.name}</b> <small>· ${m.type} · commission ${money(m.comm)}</small><p>${esc(m.d)}</p><p><small>Fits:</small> ${esc(LESSONS.find(l=>l.tag===m.id).fit)}<br><small>Risk:</small> ${esc(m.risk)}<br><small>Liquidity:</small> ${esc(m.liq)}<br><small>Tax:</small> ${esc(m.tax)}</p>${meter(m.id)}</div>`:`<div class="mon"><b>???</b> <small>· caught in Lesson ${LESSONS.findIndex(l=>l.tag===m.id)+1}</small></div>`).join('');
+const notesHTML=()=>UNITS.map((u,ui)=>{const h=LESSONS.map((l,i)=>{if(l.unit!==ui)return'';const n=l.beats.filter(b=>taught(b.c));return n.length?`<h3>${i+1}. ${esc(l.title)}</h3>${n.map(b=>`<p>· ${esc(b.n)}</p>`).join('')}${l.fit&&learned(l.tag)?`<p><small>${esc(l.fit)}</small></p>`:''}`:''}).join('');return h?`<details><summary>${esc(u)}</summary>${h}</details>`:''}).join('')||'<p>Your notes appear here as you take lessons.</p>';
+
+/* ask one exam question; returns true/false */
+async function ask(q,head,practice){const order=shuffle([0,1,2,3]);
+ const j=await choose(order.map(i=>L(esc(q.a[i]))),{head:(head?head+'<br>':'')+esc(q.q),cls:'ans'});
+ const ok=order[j]===q.c;if(!practice)grade(q.id,ok);return ok}
+
+/* ================= FLOW ================= */
+async function title(){S.scene='title';await say(lessonsDone()?`Welcome back. ${lessonsDone()} of ${LESSONS.length} lessons done, ${dueCount()} cards due.`:'SIE ARCADE. You don’t need to know anything yet. Class comes first, then the battles.');hall()}
+
+async function hall(){S.scene='hall';S.mon=S.client=S.opp=S.me=S.run=S.lesson=S.board=null;
+ const nx=nextLesson(),known0=known().length;
+ const items=[
+  {label:nx<0?'CLASS <small>· all lessons done, review any</small>':`CLASS <small>· Lesson ${nx+1}: ${esc(LESSONS[nx].title)}</small>`,sel:-1,go:nx<0?classMenu:()=>lesson(nx)},
+  {label:`PRODUCT MON <small>· ${brokerageOpen()?'PLAY, team of '+team().length:'opens after Lesson 3'}</small>`,sel:0,go:productMon},
+  {label:`DAILY 5 <small>· ${known0?dueCount()+' due, streak '+SAVE.streak.n:'opens after your first lesson'}</small>`,sel:1,go:daily},
+  {label:`MOCK EXAM <small>· ${SAVE.mock?'RESUME, '+Math.ceil(SAVE.mock.left/60)+' min left':SAVE.mocks.length?'last '+SAVE.mocks[SAVE.mocks.length-1].pct+'%':'timed, like the real one'}</small>`,sel:2,go:mockMenu},
+  {label:`MATH GYM <small>· fresh numbers every time</small>`,sel:3,go:gym},
+  {label:'ALL LESSONS',sel:-1,go:classMenu},
+  {label:'NOTEBOOK <small>· every key line so far</small>',sel:-1,go:async()=>{await modal('NOTEBOOK',notesHTML());hall()}},
+  {label:'MOVE MY SAVE <small>· to another device or the phone app</small>',sel:-1,go:moveSave},
+  {label:'PRODUCT DEX',sel:0,go:async()=>{await modal('PRODUCT DEX',dexHTML());hall()}},
+  {label:'HOW IT WORKS <small>· and what’s coming</small>',sel:4,go:async()=>{await modal('HOW IT WORKS',`<h3>1. Class</h3><p>Prof. Ticker teaches two or three ideas, then checks them. Misses cost nothing: you hear why, and the question comes round again. Press B to turn back a page.</p><h3>2. Product Mon</h3><p>Finish a product’s lesson and it joins your team. Clients walk in, and you send the product that fits. An unsuitable pick costs a ${money(TUNABLES.FINE)} fine and a strike. Three strikes ends the run.</p><h3>3. Daily 5</h3><p>The five cards you most need today. A right answer on a due card pushes it out 1, 3, 7, then 14 days. A miss brings it back today.</p><h3>4. Math Gym</h3><p>Problems with new numbers each time, from lessons you’ve finished.</p><h3>5. Mock Exam</h3><p>80 questions in 105 minutes, split 16/44/31/9 like the real one. Five don’t count, and you aren’t told which. The score is a plain percent. FINRA scales its score, so 70 there isn’t exactly 70% here. Aim for ${TUNABLES.PASS_AIM}%+ here and on at least two outside mocks before you book.</p><h3>The real exam</h3><p>$100, no sponsor needed, good for 4 years. If you fail, you wait 30 days, or 15 starting January 19, 2027.</p><h3>Where the facts come from</h3><p>${QB.length} questions, written for this game from FINRA’s public outline. “Checked Dec 2026” means the number was read in the regulator’s own text that month. The rest are standard textbook values.</p><h3>Coming cabinets</h3>${CABS.filter(k=>!k.live).map(k=>`<p><b>${esc(k.name)}</b> <small>${k.r}</small><br>${esc(k.mech)}</p>`).join('')}`);hall()}}];
+ const i=await choose(items,{head:`${lessonsDone()}/${LESSONS.length} lessons · ${mastered()} mastered · best run ${money(SAVE.best)}`,onMove:j=>{S.sel=items[j].sel}});
+ return items[i].go()}
+
+/* ---------- CLASS ---------- */
+async function classMenu(){S.scene='class';S.lesson=null;S.board={k:'big',t:'CLASS',s:'Pick a unit'};
+ const nx=nextLesson(),u=await choose(UNITS.map((n,ui)=>{const ls=LESSONS.filter(l=>l.unit===ui),d=ls.filter(l=>learned(l.tag)).length;return L(`${d===ls.length?'★':'○'} ${n} <small>· ${d}/${ls.length}</small>`)}),{head:'Going in order works best.',back:true,start:nx<0?0:LESSONS[nx].unit});
+ if(u<0)return hall();S.board={k:'big',t:'UNIT '+(u+1),s:UNITS[u]};
+ const ix=LESSONS.map((l,i)=>i).filter(i=>LESSONS[i].unit===u),i=await choose(ix.map(i=>L(`${learned(LESSONS[i].tag)?'★':'○'} ${i+1}. ${esc(LESSONS[i].title)}`)),{head:'★ done · ○ not yet',back:true,start:Math.max(0,ix.findIndex(i=>!learned(LESSONS[i].tag)))});
+ return i<0?classMenu():lesson(ix[i])}
+const chunks=a=>{const o=[];for(let i=0;i<a.length;){const n=a.length-i===3?3:2;o.push(a.slice(i,i+n));i+=n}return o};
+/* pages: [{text,board}]. A = next, B = back one page */
+async function lecture(pages){for(let i=0;i<pages.length;){S.board=pages[i].board;const k=await typePage(pages[i].text,'prof');i=k==='B'?Math.max(0,i-1):i+1}}
+async function lesson(li){
+ const l=LESSONS[li],m=MONS.find(q=>q.id===l.tag),review=learned(l.tag);
+ S.scene='class';S.lesson=l;S.board={k:'big',t:'LESSON '+(li+1),s:l.title};
+ if(li===0&&!review)await lecture([{text:'Welcome. I’m Prof. Ticker. I’ll assume you know nothing about finance, so nothing here is a dumb question.',board:S.board},{text:'I explain a couple of ideas, then you try them. Wrong answers are free in this room. Missed something? Press B to turn back a page.',board:S.board}]);
+ const todo=review?l.beats:l.beats.filter(b=>!taught(b.c)),cs=chunks(todo);
+ for(let ci=0;ci<cs.length;ci++){
+  await lecture(cs[ci].flatMap(b=>b.p.map(text=>({text,board:b.b}))));
+  let queue=shuffle(cs[ci]);
+  while(queue.length){const b=queue.shift(),q=QB.find(x=>x.id===b.c);S.board={k:'quiz'};
+   if(await ask(q,'<small>Class check · no penalty</small>',true)){teach(q.id);S.board=b.b;jingle([784,988]);await say('Right. '+b.n,'good')}
+   else{tone(196,.12);S.board=b.b;await say(`Not quite, and that’s fine. It’s: ${q.a[q.c]}. ${q.x}${src(q)}`,'coach');queue.push(b)}}
+  if(ci<cs.length-1){S.board={k:'big',t:'BREAK',s:'Your progress is saved'};const g=await choose([L('KEEP GOING'),L('LEAVE CLASS <small>· pick up here later</small>')]);if(g===1)return hall()}
+ }
+ l.extras.forEach(b=>teach(b.c));
+ if(l.fit){S.board={k:'big',t:'WHO IT FITS',s:'Remember this for clients'};await say(l.fit,'prof')}
+ if(!review){S.board={k:'big',t:'CLASS DONE',s:`${lessonsDone()} of ${LESSONS.length} lessons`};jingle([523,659,784,1047,1319]);
+  await say(m?`${m.name} joined your team!`:'Lesson complete! Those cards are in your deck.','good');
+  if(l.tag===TUNABLES.CLASS_FIRST[TUNABLES.CLASS_FIRST.length-1]&&brokerageOpen())await say('The brokerage is open! You can play PRODUCT MON now, and every new lesson brings new clients.','good')}
+ const nx=nextLesson(),next=[];
+ if(nx>=0)next.push({label:`NEXT LESSON <small>· ${esc(LESSONS[nx].title)}</small>`,go:()=>lesson(nx)});
+ if(brokerageOpen())next.push({label:'PRODUCT MON <small>· use it on clients</small>',go:productMon});
+ next.push({label:'ARCADE',go:hall});
+ return next[await choose(next,{head:'What’s next?'})].go()}
+
+async function productMon(){
+ const TU=TUNABLES;
+ if(!brokerageOpen()){const need=LESSONS.findIndex(l=>TU.CLASS_FIRST.includes(l.tag)&&!learned(l.tag));S.scene='class';S.lesson=LESSONS[need];S.board={k:'big',t:'NOT YET',s:'Lessons 1 to 3 come first'};
+  await say('Hold on. You can’t advise clients on products you haven’t met. Three short lessons and the doors open.','prof');
+  const g=await choose([L(`START LESSON ${need+1} <small>· ${esc(LESSONS[need].title)}</small>`),L('ARCADE')]);return g===0?lesson(need):hall()}
+ const mine=team();S.scene='battle';S.run={i:0,cash:0,strikes:0,right:0,total:0,log:[]};
+ const clients=shuffle(CLIENTS.filter(k=>learned(k.best))).slice(0,TU.RUN_CLIENTS);S.run.n=clients.length;jingle([523,659,784,1047]);
+ await say('PRODUCT MON. '+clients.length+' clients walk in. Send the product that fits each one: Reg BI puts their interest ahead of your commission. Three compliance strikes ends the run.');
+ for(let ci=0;ci<clients.length;ci++){
+  const cl=clients[ci];S.run.i=ci;S.client=cl;S.mon=null;S.me=null;S.opp={ox:120,oy:0,shake:0,flash:0,out:false,max:TU.DOUBT_MAX,hp:TU.DOUBT_MAX,hpd:TU.DOUBT_MAX};
+  await say(`${cl.name} walked in!`);await say(cl.prof);
+  const offer=shuffle([MONS.find(m=>m.id===cl.best),...shuffle(mine.filter(m=>m.id!==cl.best)).slice(0,TU.MENU_MONS-1)]);
+  let mon=null;
+  while(!mon){const items=offer.map(m=>L(`${m.name} <small>· ${m.type} · ${money(m.comm)}</small>`));items.push(L('PRODUCT DEX'));
+   const j=await choose(items,{head:`<b>${cl.name}</b>: ${esc(cl.prof)}<br><small>Which product do you send?</small>`});
+   if(j===offer.length)await modal('PRODUCT DEX',dexHTML());else mon=offer[j]}
+  S.mon=mon;S.me={ox:-120,oy:0,shake:0,flash:0,out:false,hp:TU.MON_CONF,hpd:TU.MON_CONF};tone(660,.08);
+  await say(`Go! ${mon.name}!`);
+  const fit=cl.best===mon.id?'best':cl.ok.includes(mon.id)?'ok':'bad';
+  S.run.cash+=mon.comm;
+  if(fit==='best'){jingle([784,988,1319]);await say(`Commission +${money(mon.comm)}. It’s super effective! Suitable, and the best fit.`,'good')}
+  else if(fit==='ok'){tone(440,.12);await say(`Commission +${money(mon.comm)}. It’s acceptable, but not the best fit.`)}
+  else{S.run.strikes++;S.run.cash-=TU.FINE;S.me.shake=14;tone(110,.3,'sawtooth',.05);await say(`Commission +${money(mon.comm)}, but this is NOT suitable! COMPLIANCE STRIKE ${S.run.strikes}/${TU.MAX_STRIKES}. Fine ${money(-TU.FINE)}.`,'bad')}
+  await say(cl.why,'coach');
+  S.run.log.push({cl,mon,fit});
+  if(S.run.strikes>=TU.MAX_STRIKES){await say('FINRA saw a pattern of unsuitable recommendations. Your run is over.','bad');return runEnd(true)}
+  const qs=pickQs([cl.best],TU.QS_PER_CLIENT-1);qs.push(...pickQs(null,1,qs.map(q=>q.id)));
+  for(const q of qs){
+   S.me.shake=10;tone(220,.08);
+   const ok=await ask(q,`<small>${cl.name} asks about ${TAGN[q.tag]}</small>`);S.run.total++;
+   if(ok){S.run.right++;const d=TU.DMG*TU.MULT[fit];S.opp.hp=Math.max(0,S.opp.hp-d);S.opp.flash=20;S.opp.shake=10;jingle([784,988]);
+    await say(fit==='best'?'Correct! It’s super effective!':fit==='ok'?'Correct!':'Correct… but the client still doubts the product.','good')}
+   else{S.me.hp=Math.max(0,S.me.hp-TU.CONF_LOSS);S.me.flash=20;tone(130,.2,'sawtooth',.04);await say('Wrong answer! Confidence dropped.','bad');
+    await say(`Answer: ${q.a[q.c]}. ${q.x}${src(q)}`,'coach')}
+   if(S.opp.hp<=0||S.me.hp<=0)break}
+  if(S.opp.hp<=0){S.opp.out=true;jingle([659,784,1047,1319]);
+   if(fit==='best'){S.run.cash+=TU.REFERRAL;await say(`${cl.name} signed and referred a friend! +${money(TU.REFERRAL)}.`,'good')}else await say(`${cl.name} signed.`,'good')}
+  else{S.me.out=S.me.hp<=0;await say(S.me.hp<=0?`${mon.name} lost all confidence! ${cl.name} walked out.`:`${cl.name} wasn’t convinced and walked out.`)}
+ }
+ return runEnd(false)}
+
+async function runEnd(busted){const r=S.run;SAVE.runs++;const nb=!busted&&r.cash>SAVE.best;if(nb)SAVE.best=r.cash;save();
+ await say(`${busted?'RUN OVER':'RUN COMPLETE'}. Book: ${money(r.cash)}. Strikes ${r.strikes}. Questions ${r.right}/${r.total}.${nb?' New best!':''}`,busted?'bad':'good');
+ const html=r.log.map(({cl,mon,fit})=>{const best=MONS.find(m=>m.id===cl.best);return `<div class="rv ${fit==='bad'?'no':'ok'}"><small>${cl.name} · ${esc(cl.prof)}</small><p>You sent <b>${mon.name}</b> (${fit==='best'?'best fit':fit==='ok'?'acceptable':'unsuitable'}).${fit!=='best'?` Best: <b>${best.name}</b>.`:''}</p><p><small>${esc(cl.why)}</small></p></div>`}).join('');
+ for(;;){const i=await choose([L('RUN REVIEW'),L('PLAY AGAIN'),L('ARCADE')],{head:`Book ${money(r.cash)} · best ${money(SAVE.best)}`});
+  if(i===0){await modal('RUN REVIEW',html);continue}if(i===1)return productMon();return hall()}}
+
+async function daily(){S.scene='daily';if(!known().length){await say('Your deck is empty. Take Lesson 1 and its cards land here.');return lesson(0)}
+ const qs=pickQs(null,TUNABLES.DAILY_N);let right=0;
+ await say(`DAILY 5. ${dueCount()} due today. Here are the ones you need most.`);
+ for(let i=0;i<qs.length;i++){S.dq=`${i+1}/${qs.length}`;const q=qs[i];const ok=await ask(q,`<small>${TAGN[q.tag]} · box ${box(q.id)||'new'}</small>`);
+  if(ok){right++;jingle([784,988]);await say('Correct!','good')}else{tone(130,.2,'sawtooth',.04);await say(`Answer: ${q.a[q.c]}. ${q.x}${src(q)}`,'coach')}}
+ S.dq=null;const t=today(),st=SAVE.streak;const y=addDays(-1);
+ if(st.last!==t){st.n=st.last===y?st.n+1:1;st.last=t}save();jingle([659,784,1047,1319]);
+ await say(`${right}/${qs.length} correct. Streak: ${st.n} day${st.n===1?'':'s'}. Still due today: ${dueCount()}.`,'good');
+ const i=await choose([L('ANOTHER 5'),L('ARCADE')]);if(i===0)return daily();hall()}
+
+/* ---------- MOVE SAVE: a code you copy here and paste there ---------- */
+function saveCode(){const o={v:1,c:Object.entries(SAVE.cards).map(([k,c])=>[k,c.b,c.d]),t:Object.keys(SAVE.taught),s:SAVE.streak,b:SAVE.best,r:SAVE.runs,m:SAVE.mocks};return'SIE1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function readCode(x){x=x.replace(/\s/g,'');if(!x.startsWith('SIE1.'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(x.slice(5))))),ids=new Set(QB.map(q=>q.id)),day=d=>/^\d{4}-\d\d-\d\d$/.test(d)?d:today();
+ if(!Array.isArray(o.c)||!Array.isArray(o.t))throw 0;const cards={},tg={};o.c.forEach(([k,b,d])=>{if(ids.has(k))cards[k]={b:Math.max(1,Math.min(5,b|0)),d:day(d)}});o.t.forEach(k=>{if(ids.has(k))tg[k]=1});
+ return{cards,taught:tg,streak:{n:Math.max(0,o.s&&o.s.n|0),last:o.s&&o.s.last?day(o.s.last):''},best:+o.b||0,runs:+o.r||0,mocks:(Array.isArray(o.m)?o.m:[]).slice(-30).map(m=>({d:day(m.d),pct:+m.pct||0,full:!!m.full}))}}
+async function moveSave(){const p=modal('MOVE MY SAVE',`<h3>1. Copy from here</h3><p>${lessonsDone()} lessons, ${known().length} cards. An exam in progress doesn’t transfer.</p><textarea id="svOut" class="sv" readonly aria-label="Your save code">${saveCode()}</textarea><button type="button" class="svb" id="svCopy">COPY CODE</button><h3>2. Paste on the other device</h3><textarea id="svIn" class="sv" placeholder="Paste a code here" aria-label="Paste a save code"></textarea><button type="button" class="svb" id="svLoad">LOAD CODE</button><p id="svMsg" role="status"></p>`);
+ const g=i=>document.getElementById(i),say2=t=>g('svMsg').textContent=t;let ready=null;
+ g('svCopy').onclick=async()=>{try{await navigator.clipboard.writeText(g('svOut').value);g('svCopy').textContent='COPIED'}catch(e){g('svOut').focus();g('svOut').select();say2('Couldn’t copy by itself. The code is selected, so copy it by hand.')}};
+ g('svIn').oninput=()=>{ready=null;g('svLoad').textContent='LOAD CODE'};
+ g('svLoad').onclick=()=>{if(ready){Object.assign(SAVE,ready,{mock:null});save();closeModal();return}try{ready=readCode(g('svIn').value);g('svLoad').textContent='REPLACE MY SAVE';say2(`Found ${Object.keys(ready.taught).length} learned cards. This replaces the save on this device. Tap again to confirm.`)}catch(e){say2('That code doesn’t look right. Copy the whole thing and try again.')}};
+ await p;hall()}
+
+/* ---------- MATH GYM ---------- */
+function mkDrill(d){for(;;){const g=d[2](),all=[g.right,...g.wrong];if(new Set(all).size===4)return{id:'gen',tag:d[1],sec:d[0],q:g.q,a:all,c:0,x:g.x,s:''}}}
+async function gym(){S.scene='daily';S.gym=true;const open=DRILLS.filter(d=>learned(d[1]));
+ if(!open.length){S.gym=false;await say('Nothing to lift yet. The first problems unlock with Lesson 4, Municipal Bonds, and more with each math lesson.');return hall()}
+ let right=0;await say(`MATH GYM. ${TUNABLES.GYM_N} problems from ${open.length} of ${DRILLS.length} exercises. Grab some scratch paper: you get a whiteboard on the real exam too.`);
+ let bag=[];for(let i=0;i<TUNABLES.GYM_N;i++){if(!bag.length)bag=shuffle(open);const q=mkDrill(bag.pop());S.dq=`${i+1}/${TUNABLES.GYM_N}`;
+  const ok=await ask(q,`<small>${TAGN[q.tag]}</small>`,true);if(ok){right++;jingle([784,988]);await say('Correct! '+q.x,'good')}else{tone(130,.2,'sawtooth',.04);await say(`Answer: ${q.a[0]}. ${q.x}`,'coach')}}
+ S.dq=null;await say(`${right}/${TUNABLES.GYM_N}. ${right===TUNABLES.GYM_N?'Perfect set.':'Missed ones come back with new numbers.'}`,'good');
+ const i=await choose([L('ANOTHER SET'),L('ARCADE')]);S.gym=false;return i===0?gym():hall()}
+
+/* ---------- MOCK EXAM ---------- */
+function buildMock(full){const out=[];const pack=(q,pre)=>{const o=shuffle([0,1,2,3]);out.push({id:q.id,tag:q.tag,sec:q.sec,q:q.q,a:o.map(i=>q.a[i]),c:o.indexOf(q.c),x:q.x,s:q.s||'',pre:!!pre,r:null})};
+ if(full)for(const k of ['S1','S2','S3','S4']){const n=TUNABLES.MOCK[k],ds=shuffle(DRILLS.filter(d=>d[0]===k)).slice(0,TUNABLES.MOCK_MATH[k]).map(mkDrill),qs=shuffle([...ds,...shuffle(QB.filter(q=>q.sec===k)).slice(0,n-ds.length)]);qs.forEach((q,i)=>pack(q,i<TUNABLES.MOCK_PRE[k]))}
+ else shuffle(known()).slice(0,TUNABLES.QUICK_N).forEach(q=>pack(q));
+ return{full,left:(full?TUNABLES.MOCK_MIN:TUNABLES.QUICK_MIN)*60,qs:shuffle(out),d:today()}}
+async function mockMenu(){S.scene='mock';S.mk=SAVE.mock;const left=LESSONS.length-lessonsDone(),can=known().length>=TUNABLES.QUICK_N,items=[];
+ if(SAVE.mock)items.push({label:`RESUME <small>· ${SAVE.mock.qs.filter(q=>q.r!==null).length}/${SAVE.mock.qs.length} answered</small>`,go:runMock});
+ items.push({label:`QUICK 20 <small>· ${can?'only what you’ve been taught, '+TUNABLES.QUICK_MIN+' min':'opens after about 4 lessons'}</small>`,dis:!can,go:()=>startMock(false)});
+ items.push({label:`FULL MOCK <small>· 80 questions, 105 min</small>`,go:async()=>{if(left){const g=await choose([L('TAKE IT ANYWAY'),L('NOT YET')],{head:`You have ${left} lessons to go. A full mock will ask things you haven’t been taught, so some of it will be guessing.`});if(g!==0)return mockMenu()}return startMock(true)}});
+ if(SAVE.mocks.length)items.push({label:'PAST SCORES',go:async()=>{await modal('PAST SCORES',SAVE.mocks.slice().reverse().map(m=>`<p><b>${m.pct}%</b> · ${m.full?'Full mock':'Quick 20'} <small>· ${esc(m.d)}</small></p>`).join(''));return mockMenu()}});
+ const i=await choose(items,{head:'MOCK EXAM. No feedback until the end, like the real one.',back:true});S.mk=null;return i<0?hall():items[i].go()}
+async function startMock(full){if(SAVE.mock){const g=await choose([L('START OVER'),L('KEEP IT')],{head:'You have an exam in progress. Starting a new one erases it.'});if(g!==0)return mockMenu()}
+ SAVE.mock=buildMock(full);save();return runMock()}
+let clock=null;
+async function runMock(){const m=SAVE.mock;S.scene='mock';S.mk=m;let i=m.qs.findIndex(q=>q.r===null);if(i<0)i=m.qs.length;let out=false;
+ clearInterval(clock);let last=Date.now();clock=setInterval(()=>{const now=Date.now();m.left=Math.max(0,m.left-Math.min(5,(now-last)/1000));last=now;if(m.left<=0){clearInterval(clock);out=true;if(S.abort)S.abort()}},500);
+ const stop=()=>clearInterval(clock);
+ while(!out){
+  if(i>=m.qs.length){const sk=m.qs.filter(q=>q.r===null).length;S.mi=null;const g=await choose([...(sk?[L(`GO TO SKIPPED <small>· ${sk}</small>`)]:[]),L('SUBMIT')],{head:sk?`${sk} not answered. There’s no penalty for guessing, so never leave a blank.`:'Every question is answered.'});
+   if(g===-9)break;if(sk&&g===0){i=m.qs.findIndex(q=>q.r===null);m.pass2=1;continue}break}
+  const q=m.qs[i];S.mi=i;
+  const g=await choose([...q.a.map(t=>L(esc(t))),L('<small>SKIP FOR NOW</small>')],{head:`<small>Question ${i+1} of ${m.qs.length}</small><br>${esc(q.q)}`,cls:'ans',back:true});
+  if(g===-9)break;
+  if(g===-1){const p=await choose([L('KEEP GOING'),L('SAVE & EXIT <small>· clock stops</small>'),L('SUBMIT NOW')],{head:'Paused? The clock keeps running until you exit.'});if(p===-9)break;if(p===1){stop();save();S.mk=null;return hall()}if(p===2)break;continue}
+  if(g<4)q.r=g;save();
+  let n=i+1;while(n<m.qs.length&&m.qs[n].r!==null)n++;i=n}
+ stop();if(out)await say('Time’s up! Pencils down.','bad');return scoreMock(m)}
+async function scoreMock(m){S.mi=null;const sc=m.qs.filter(q=>!q.pre),ok=q=>q.r===q.c,pct=Math.round(sc.filter(ok).length/sc.length*100),by={},miss={};
+ sc.forEach(q=>{const b=by[q.sec]=by[q.sec]||[0,0];b[1]++;if(ok(q))b[0]++});m.qs.forEach(q=>{if(!ok(q))miss[q.tag]=(miss[q.tag]||0)+1;if(q.id!=='gen'&&q.r!==null&&taught(q.id))grade(q.id,ok(q))});
+ SAVE.mocks.push({d:today(),pct,full:m.full});SAVE.mocks=SAVE.mocks.slice(-30);SAVE.mock=null;save();
+ const weak=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([t,n])=>({i:LESSONS.findIndex(l=>l.tag===t),n}));
+ pct>=TUNABLES.PASS_AIM?jingle([659,784,1047,1319,1568]):tone(330,.2);
+ await say(`${sc.filter(ok).length} of ${sc.length} scored questions right: ${pct}%. ${pct>=TUNABLES.PASS_AIM?'That’s the zone you want. Repeat it on outside mocks before you book.':pct>=70?'Close. Aim for '+TUNABLES.PASS_AIM+'%+ so a hard day still passes.':'Not there yet. The review shows which lessons to retake.'}`,pct>=70?'good':'coach');
+ const html=`<h3>By section</h3>${Object.keys(SECN).filter(k=>by[k]).map(k=>{const p=Math.round(by[k][0]/by[k][1]*100);return`<div class="sec"><small>${SECN[k]}</small><div class="meter"><i style="width:${p}%"></i></div><small>${p}%</small></div>`}).join('')}<h3>Missed most</h3>${weak.map(w=>`<p>${w.i+1}. ${esc(LESSONS[w.i].title)} <small>· ${w.n} missed</small></p>`).join('')||'<p>Nothing. Clean sheet.</p>'}<h3>What you missed</h3>${m.qs.filter(q=>!ok(q)).map(q=>`<div class="rv no"><small>${esc(TAGN[q.tag])}${q.pre?' · unscored':''}</small><p><b>${esc(q.q)}</b></p><p><small>You said:</small> ${q.r===null?'(blank)':esc(q.a[q.r])}</p><p><small>Answer:</small> ${esc(q.a[q.c])}</p><p><small>${esc(q.x+src(q))}</small></p></div>`).join('')}`;
+ const items=[L('REVIEW'),...(weak.length?[L(`RETAKE LESSON ${weak[0].i+1} <small>· ${esc(LESSONS[weak[0].i].title)}</small>`)]:[]),L('ARCADE')];
+ for(;;){const g=await choose(items,{head:`Score ${pct}%`});if(g===0){await modal('MOCK REVIEW',html);continue}S.mk=null;if(weak.length&&g===1)return lesson(weak[0].i);return hall()}}
+function drawMock(t){R(0,0,240,160,'#2b3140');R(0,120,240,40,'#59616f');R(0,120,240,2,'#6d7685');R(34,10,172,98,'#14171e');R(38,14,164,90,'#dfe8ee');R(108,108,24,10,'#14171e');R(90,117,60,4,'#14171e');
+ const m=S.mk;V('PRACTICE MOCK EXAM',120,18,13,'#2a3a55','center');
+ if(!m){V('80 questions',120,42,20,'#2a3a55','center');V('105 minutes',120,62,20,'#2a3a55','center');V('Products 44  Trading 31  Markets 16  Rules 9',120,88,9,'#56657a','center')}
+ else{const s=Math.ceil(m.left),h=Math.floor(s/3600),mm=String(Math.floor(s%3600/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');V(`${h}:${mm}:${ss}`,120,32,32,s<300?'#c03020':'#1a2a44','center');
+  const per=m.qs.length>40?20:10,w=per===20?7:13;m.qs.forEach((q,i)=>{const x=120-per*w/2+i%per*w,y=70+Math.floor(i/per)*7;R(x,y,w-2,5,i===S.mi&&Math.floor(t/300)%2?'#e0603c':q.r!==null?'#3f7ac0':'#b4c2cc')})}
+ R(20,132,46,8,'#e8e4d8');R(24,130,46,8,'#f6f3ea');R(176,128,4,22,'#e8b84a');R(176,126,4,3,'#e08a8a')}
+
+requestAnimationFrame(tick);title();
+}
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
