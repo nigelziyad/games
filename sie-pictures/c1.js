@@ -6,6 +6,40 @@ const GROUPS={start:[0,''],who:[1,'Who’s who'],econ:[1,'The economy'],newsec:[
 const GPAL={start:0,who:1,econ:5,newsec:7,stock:2,bond:3,opt:4,fund:5,alt:6,trade:6,acct:1,road:7,cheat:4,lic:2,final:0};
 const COURSE=[];const ch=(id,grp,title,blurb,world,cover,cards,keep)=>COURSE.push({id,grp,sec:GROUPS[grp][0],pal:GPAL[grp],title,blurb,world,cover,cards,keep});
 
+ch('what-is-sie','start','What is the SIE?','What the letters mean and why it’s worth having','school','cap',[
+['**SIE** stands for **Securities Industry Essentials**.',['stack',[['Securities','Things you invest in','pie'],['Industry','The business of selling them','tower'],['Essentials','The basics','book']],-1]],
+['A **security** is an investment you can buy and sell, like a stock or a bond.',['stack',[['Securities','Things you invest in','pie'],['Industry','The business of selling them','tower'],['Essentials','The basics','book']],0]],
+['The **industry** is the firms in the middle. They help companies raise money and help people invest it.',['chain',[['crowd','People with money'],['tower','The industry'],['factory','Companies']],1]],
+['**Essentials** means the basics. It’s the entry-level test, the first one people take.',['steps',['The basics','Your job’s exam','Working'],0]],
+{q:'What does SIE stand for?',a:['Securities Industry Essentials','Stock Investment Exam','Securities Investor Education','Standard Industry Examination'],x:'Securities: what gets sold. Industry: who sells it. Essentials: the basics.'},
+['Why have a test at all? These jobs handle **other people’s savings**. You have to show you know the products and the rules first.',['pair','family','Their savings','rep','Your job','']],
+['Before the 1930s there were almost no national rules. Then the market crashed in **1929**, and Congress started writing them.',['line','crash','The crash of 1929'],'You’ll meet those laws in Capital markets. The big ones are from 1933 and 1934.'],
+['The test is run by **FINRA**, the private group that polices brokerage firms. The government’s SEC watches over FINRA.',['one','shield','FINRA',['clip','gavel']],'It stands for Financial Industry Regulatory Authority.'],
+{q:'Who runs the SIE exam?',a:['FINRA','The SEC','The IRS','The New York Stock Exchange'],x:'FINRA writes it and gives it. The SEC oversees FINRA.'},
+['Each job used to have its own long exam, and they all repeated the basics. In **2018** FINRA pulled the basics out into one test. That’s the SIE.',['hub','book','SIE',[['tape','Series 7'],['basket','Series 6'],['tower','Series 79'],['trader','Series 57']],-1]],
+['So it’s **half** of a license. The other half is an exam for the job you want.',['stack',[['Series 7','Most investments','tape'],['Series 6','Funds and annuities','basket'],['Series 79','Investment banking','tower'],['Series 57','Trading','trader']],-1],'Most people who sell also take the Series 63, on state law.'],
+{sort:'Would this job usually need it?',L:'Needs it',R:'Doesn’t',items:[['Selling mutual funds to clients',0],['Bank teller',1],['Working on stock offerings at an investment bank',0],['Company accountant',1]],x:'If you sell securities, trade them or work on the deals, you need it.'},
+['Why it’s worth having: you need a firm behind you for the other exams. For the SIE you **don’t**. You can pass it before anyone hires you.',['pair','key','SIE: on your own','tower','The rest: with a firm','vs']],
+['To an employer, that means you know the language, you’re serious, and there’s one less test to pass after you start.',['one','shake','A head start',['trophy','rep']]],
+['What it **can’t** do: let you sell anything yet, or promise you a job.',['pair','trophy','You passed','stamp','Not licensed yet','']],
+{q:'You pass the SIE with no job lined up. What do you have?',a:['The first half of a license, good for 4 years','A full license to sell stocks','A guaranteed job at a brokerage','Nothing until a firm approves it'],x:'Get hired within 4 years, pass the exam for that job, and you can be registered.'},
+['That’s the background. Four topics are on the test, and this app goes through them in order.',['stack',[['Capital markets','Who’s who','city'],['Products','What gets sold','basket'],['Trading and accounts','How it works','tape'],['Rules','For people in the business','gavel']],-1]]
+],['SIE = Securities Industry Essentials.','FINRA runs it. It covers the basics every job shares.','It’s half of a license. The other half is your job’s exam.','You can take it before anyone hires you.']);
+
+ch('the-exam','start','The exam itself','What it looks like and how to pass it','office','target',[
+['The SIE is **75** questions that count, in **1 hour and 45 minutes**.',['num','75','Questions that count','clock'],'A few extra test questions are mixed in. They don’t count, and you can’t tell which they are.'],
+['You need a **70** to pass.',['num','70','To pass','trophy'],'Scores are adjusted a little so that every version of the test is equally hard.'],
+['Products and trading make up about three of every four questions. That’s where your time should go.',['bars',[['Capital markets',12,'12'],['Products',33,'33'],['Trading',23,'23'],['Rules',7,'7']],1]],
+{q:'Which part of the SIE has the most questions?',a:['Products and their risks','Capital markets','Trading and accounts','Rules for people in the business'],x:'Products is 33 of the 75. Trading is next with 23.'},
+['There’s no penalty for guessing. **Answer everything.**',['one','target','Never leave a blank']],
+{q:'You have no idea on question 60. You should:',a:['Guess, since there’s no penalty','Leave it blank to be safe','Stop and restart the section','Skip it for good'],x:'A blank is always wrong. A guess has a chance.'},
+['It costs $100. Anyone 18 or older can take it, with no job lined up.',['one','dl','18 or older, $100',['p6','coins']]],
+['Take it at a test center or online.',['pair','school','Test center','laptop','Online','or']],
+['Passing doesn’t license you. A firm still has to **sponsor** you, and you pass a second exam for the job.',['steps',['SIE','Firm sponsors you','Second exam'],2]],
+['Your result is good for **4 years**.',['cal','4','years','SIE result']],
+['If you miss, you wait **30 days** to try again. From January 19, 2027, that drops to **15**.',['bars',[['Now',30,'30 days'],['From Jan 19',15,'15 days']],1],'After a third miss the wait is 180 days now, and 60 from January 19.']
+],['75 questions, 1 hour 45 minutes, 70 to pass.','Products is 33 questions. Trading is 23.','Never leave a blank.','Good for 4 years, but it doesn’t license you.']);
+
 ch('own-or-lend','start','Own it or lend it','Two ideas behind the whole exam','studio','pie',[
 ['A company needs money. There are only two ways to get it from investors.',['one','factory','Needs money']],
 ['It can sell slices of itself. A slice of ownership is a **stock**, also called **equity**.',['flow','p1','You','factory','Company','cash','Cash','pie','A slice']],
@@ -26,20 +60,6 @@ ch('own-or-lend','start','Own it or lend it','Two ideas behind the whole exam','
 ['And the customer comes before the commission. If an answer helps the rep and hurts the customer, it’s wrong.',['weigh','coin','Commission','p1','Customer',1]],
 {q:'Which is true of a bondholder?',a:['They lent money to the issuer','They own part of the company','They vote for the board','They’re promised a share of profits'],x:'A bond is a loan, so a bondholder is a lender.'}
 ],['Stock means you own. Bond means you lend.','Yearly interest = par × coupon.','More reward always means more risk.','The customer comes before the commission.']);
-
-ch('the-exam','start','The exam itself','What it looks like and how to pass it','office','target',[
-['The SIE is **75** questions that count, in **1 hour and 45 minutes**.',['num','75','Questions that count','clock'],'A few extra test questions are mixed in. They don’t count, and you can’t tell which they are.'],
-['You need a **70** to pass.',['num','70','To pass','trophy'],'Scores are adjusted a little so that every version of the test is equally hard.'],
-['Products and trading make up about three of every four questions. That’s where your time should go.',['bars',[['Capital markets',12,'12'],['Products',33,'33'],['Trading',23,'23'],['Rules',7,'7']],1]],
-{q:'Which part of the SIE has the most questions?',a:['Products and their risks','Capital markets','Trading and accounts','Rules for people in the business'],x:'Products is 33 of the 75. Trading is next with 23.'},
-['There’s no penalty for guessing. **Answer everything.**',['one','target','Never leave a blank']],
-{q:'You have no idea on question 60. You should:',a:['Guess, since there’s no penalty','Leave it blank to be safe','Stop and restart the section','Skip it for good'],x:'A blank is always wrong. A guess has a chance.'},
-['It costs $100. Anyone 18 or older can take it, with no job lined up.',['one','dl','18 or older, $100',['p6','coins']]],
-['Take it at a test center or online.',['pair','school','Test center','laptop','Online','or']],
-['Passing doesn’t license you. A firm still has to **sponsor** you, and you pass a second exam for the job.',['steps',['SIE','Firm sponsors you','Second exam'],2]],
-['Your result is good for **4 years**.',['cal','4','years','SIE result']],
-['If you miss, you wait **30 days** to try again. From January 19, 2027, that drops to **15**.',['bars',[['Now',30,'30 days'],['From Jan 19',15,'15 days']],1],'After a third miss the wait is 180 days now, and 60 from January 19.']
-],['75 questions, 1 hour 45 minutes, 70 to pass.','Products is 33 questions. Trading is 23.','Never leave a blank.','Good for 4 years, but it doesn’t license you.']);
 
 ch('watchdogs','who','Who’s in charge','The regulators, and who covers you when a firm fails','capitol','city',[
 ['The **Securities and Exchange Commission**, or SEC, is the federal agency in charge of securities.',['one','city','SEC']],
